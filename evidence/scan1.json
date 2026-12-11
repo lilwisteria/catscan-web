@@ -1,0 +1,93 @@
+{
+  "target": "http://127.0.0.1:3000",
+  "started_at": "2026-12-11T14:42:38+00:00",
+  "finished_at": "2026-12-11T14:42:38+00:00",
+  "requests_used": 1,
+  "checks_run": [
+    "HDR"
+  ],
+  "summary": {
+    "pass": 4,
+    "fail": 2,
+    "inconclusive": 1
+  },
+  "findings": [
+    {
+      "check_id": "HDR-001",
+      "title": "Content-Security-Policy",
+      "status": "fail",
+      "severity": "low",
+      "confidence": 0.9,
+      "evidence": "Content-Security-Policy header absent in GET / response",
+      "risk_rationale": "CSP limits the impact of XSS; its absence alone is a hardening gap, not an exploitable flaw.",
+      "remediation": "Define a restrictive CSP (e.g. default-src 'self') and avoid 'unsafe-inline'/'unsafe-eval'.",
+      "timestamp": "2026-12-11T14:42:38+00:00"
+    },
+    {
+      "check_id": "HDR-002",
+      "title": "Strict-Transport-Security",
+      "status": "inconclusive",
+      "severity": "info",
+      "confidence": 1.0,
+      "evidence": "Target served over plain HTTP; HSTS is ignored by browsers on HTTP",
+      "risk_rationale": "HSTS can only be assessed on HTTPS responses.",
+      "remediation": "Serve the site over HTTPS and send Strict-Transport-Security with max-age>=15552000.",
+      "timestamp": "2026-12-11T14:42:38+00:00"
+    },
+    {
+      "check_id": "HDR-003",
+      "title": "X-Content-Type-Options",
+      "status": "pass",
+      "severity": "info",
+      "confidence": 0.95,
+      "evidence": "X-Content-Type-Options: nosniff",
+      "risk_rationale": "MIME sniffing is disabled.",
+      "remediation": "Send 'X-Content-Type-Options: nosniff'.",
+      "timestamp": "2026-12-11T14:42:38+00:00"
+    },
+    {
+      "check_id": "HDR-004",
+      "title": "Clickjacking protection",
+      "status": "pass",
+      "severity": "info",
+      "confidence": 0.9,
+      "evidence": "X-Frame-Options: SAMEORIGIN",
+      "risk_rationale": "Framing by other origins is restricted.",
+      "remediation": "Send 'X-Frame-Options: DENY|SAMEORIGIN' or CSP 'frame-ancestors'.",
+      "timestamp": "2026-12-11T14:42:38+00:00"
+    },
+    {
+      "check_id": "HDR-005",
+      "title": "Referrer-Policy",
+      "status": "fail",
+      "severity": "info",
+      "confidence": 0.9,
+      "evidence": "Referrer-Policy header absent",
+      "risk_rationale": "Browsers fall back to their default policy; minor privacy hardening gap.",
+      "remediation": "Send 'Referrer-Policy: strict-origin-when-cross-origin' or stricter.",
+      "timestamp": "2026-12-11T14:42:38+00:00"
+    },
+    {
+      "check_id": "HDR-006",
+      "title": "Permissions-Policy",
+      "status": "pass",
+      "severity": "info",
+      "confidence": 0.9,
+      "evidence": "Permissions-Policy present",
+      "risk_rationale": "Browser feature access is restricted.",
+      "remediation": "Send a Permissions-Policy that disables unused browser features.",
+      "timestamp": "2026-12-11T14:42:38+00:00"
+    },
+    {
+      "check_id": "HDR-007",
+      "title": "Technology disclosure headers",
+      "status": "pass",
+      "severity": "info",
+      "confidence": 0.8,
+      "evidence": "No X-Powered-By header and no version number in Server header",
+      "risk_rationale": "No obvious technology/version disclosure.",
+      "remediation": "Remove X-Powered-By and hide version numbers from the Server header.",
+      "timestamp": "2026-12-11T14:42:38+00:00"
+    }
+  ]
+}
