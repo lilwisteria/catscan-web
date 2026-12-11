@@ -25,13 +25,15 @@ from catscan.core.scope import BudgetExceededError, ScopeError
 class ScanContext:
     target: str
     client: ScopedClient
-    _cache: dict[str, HttpResult] = field(default_factory=dict)
+    _cache: dict[tuple[str, tuple[tuple[str, str], ...]], HttpResult] = field(default_factory=dict)
 
-    def fetch(self, path: str = "/") -> HttpResult:
+    def fetch(self, path: str = "/", headers: dict[str, str] | None = None) -> HttpResult:
+        """GET ``path`` relative to the target; identical (url, headers) requests are cached."""
         url = urljoin(self.target, path)
-        if url not in self._cache:
-            self._cache[url] = self.client.get(url)
-        return self._cache[url]
+        key = (url, tuple(sorted((headers or {}).items())))
+        if key not in self._cache:
+            self._cache[key] = self.client.get(url, headers=headers)
+        return self._cache[key]
 
 
 class BaseCheck:

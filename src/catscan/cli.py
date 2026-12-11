@@ -13,6 +13,7 @@ from catscan.core.engine import ScanReport, run_scan
 from catscan.core.http import ScopedClient
 from catscan.core.models import Status
 from catscan.core.scope import RequestBudget, ScopeError, ScopePolicy
+from catscan.reporting.html_report import write_html
 from catscan.reporting.json_report import write_json
 
 BANNER = r"""
@@ -34,6 +35,7 @@ def build_parser() -> argparse.ArgumentParser:
     scan = sub.add_parser("scan", help="scan a local lab target")
     scan.add_argument("target", help="e.g. http://127.0.0.1:3000")
     scan.add_argument("--json", metavar="FILE", help="write the JSON report to FILE")
+    scan.add_argument("--html", metavar="FILE", help="write the HTML report to FILE")
     scan.add_argument("--max-requests", type=int, default=50, help="request budget (default 50)")
     scan.add_argument("--timeout", type=float, default=5.0, help="seconds per request (default 5)")
     scan.add_argument(
@@ -83,6 +85,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.json:
         path = write_json(report, args.json)
         console.print(f"JSON report written to {path}")
+    if args.html:
+        path = write_html(report, args.html)
+        console.print(f"HTML report written to {path}")
     return 0
 
 

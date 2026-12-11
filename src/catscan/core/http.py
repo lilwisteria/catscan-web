@@ -24,7 +24,7 @@ class HttpResult:
     status_code: int | None
     headers: httpx.Headers = field(default_factory=httpx.Headers)
     body_excerpt: str = ""
-    error: str | None = None  # "timeout" | "connection_error" | "too_many_redirects"
+    error: str | None = None  # timeout | connection_error | protocol_error | too_many_redirects
     redirect_blocked_to: str | None = None
 
     @property
@@ -66,13 +66,13 @@ class ScopedClient:
     def close(self) -> None:
         self._client.close()
 
-    def get(self, url: str) -> HttpResult:
+    def get(self, url: str, headers: dict[str, str] | None = None) -> HttpResult:
         """GET ``url``. Raises ScopeError / BudgetExceededError; other failures are returned."""
         current = self.policy.validate(url)
         for _ in range(self.max_redirects + 1):
             self.budget.consume()
             try:
-                with self._client.stream("GET", current) as resp:
+                with self._client.stream("GET", current, headers=headers) as resp:
                     chunks: list[bytes] = []
                     size = 0
                     for chunk in resp.iter_bytes():
@@ -81,19 +81,23 @@ class ScopedClient:
                         if size >= self.max_body:
                             break
                     body = b"".join(chunks)[: self.max_body].decode("utf-8", "replace")
-                    status, headers = resp.status_code, resp.headers
+                    # NOTE: response values get their own names; ``headers`` is the *request*
+                    # header argument and must survive redirects unchanged.
+                    status, resp_headers = resp.status_code, resp.headers
                     is_redirect = resp.is_redirect
             except httpx.TimeoutException:
                 return HttpResult(current, None, error="timeout")
             except httpx.HTTPError:
                 return HttpResult(current, None, error="connection_error")
+            except Exception:  # noqa: BLE001 - e.g. h11/httpcore errors that escape httpx's own mapping
+                return HttpResult(current, None, error="protocol_error")
 
-            if is_redirect and "location" in headers:
-                target = urljoin(current, headers["location"])
+            if is_redirect and "location" in resp_headers:
+                target = urljoin(current, resp_headers["location"])
                 try:
                     current = self.policy.validate(target)
                 except ScopeError:
-                    return HttpResult(current, status, headers, body, redirect_blocked_to=target)
+                    return HttpResult(current, status, resp_headers, body, redirect_blocked_to=target)
                 continue
-            return HttpResult(current, status, headers, body)
+            return HttpResult(current, status, resp_headers, body)
         return HttpResult(current, None, error="too_many_redirects")

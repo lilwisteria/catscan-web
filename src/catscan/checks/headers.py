@@ -18,31 +18,10 @@ from urllib.parse import urlsplit
 from catscan.core.engine import BaseCheck, ScanContext
 from catscan.core.http import HttpResult
 from catscan.core.models import Finding, Severity, Status
+from catscan.core.models import make_finding as _finding
 
 HSTS_MIN_MAX_AGE = 15_552_000  # 180 days
 _VERSION_RE = re.compile(r"\d+(?:\.\d+)+")
-
-
-def _finding(
-    check_id: str,
-    title: str,
-    status: Status,
-    severity: Severity,
-    confidence: float,
-    evidence: str,
-    rationale: str,
-    remediation: str,
-) -> Finding:
-    return Finding(
-        check_id=check_id,
-        title=title,
-        status=status,
-        severity=severity if status is Status.FAIL else Severity.INFO,
-        confidence=confidence,
-        evidence=evidence,
-        risk_rationale=rationale,
-        remediation=remediation,
-    )
 
 
 def _directives(csp: str) -> dict[str, list[str]]:

@@ -1,0 +1,151 @@
+{
+  "target": "http://127.0.0.1:3000",
+  "started_at": "2026-12-11T15:23:11+00:00",
+  "finished_at": "2026-12-11T15:23:11+00:00",
+  "requests_used": 13,
+  "checks_run": [
+    "CKE",
+    "COR",
+    "EXP",
+    "HDR"
+  ],
+  "summary": {
+    "pass": 4,
+    "fail": 6,
+    "inconclusive": 2
+  },
+  "findings": [
+    {
+      "check_id": "CKE-000",
+      "title": "Cookie attributes",
+      "status": "inconclusive",
+      "severity": "info",
+      "confidence": 1.0,
+      "evidence": "GET / sets no cookies, so cookie flags cannot be evaluated",
+      "risk_rationale": "No cookie was observed, so there is nothing to assess.",
+      "remediation": "Re-run after an action that sets a cookie (for example after login) if cookies matter.",
+      "timestamp": "2026-12-11T15:23:11+00:00"
+    },
+    {
+      "check_id": "COR-001",
+      "title": "CORS policy: wildcard origin",
+      "status": "fail",
+      "severity": "low",
+      "confidence": 0.8,
+      "evidence": "Access-Control-Allow-Origin: *",
+      "risk_rationale": "Any website can read this response in a browser. Browsers send no cookies to a wildcard policy, so only unauthenticated data is exposed; fine for public resources, questionable for APIs.",
+      "remediation": "Allow only an explicit allow-list of trusted origins; never reflect the Origin header blindly.",
+      "timestamp": "2026-12-11T15:23:11+00:00"
+    },
+    {
+      "check_id": "EXP-DIRLIST",
+      "title": "Directory listing enabled",
+      "status": "fail",
+      "severity": "medium",
+      "confidence": 0.7,
+      "evidence": "GET /ftp/ -> HTTP 200 (text/html); body matches directory listing page",
+      "risk_rationale": "Listings reveal file names (backups, internal documents) and make them easy to fetch.",
+      "remediation": "Disable directory indexing and restrict the folder.",
+      "timestamp": "2026-12-11T15:23:11+00:00"
+    },
+    {
+      "check_id": "EXP-METRICS",
+      "title": "Metrics endpoint exposed",
+      "status": "fail",
+      "severity": "low",
+      "confidence": 0.7,
+      "evidence": "GET /metrics -> HTTP 200 (text/plain); body matches Prometheus metrics format",
+      "risk_rationale": "Operational metrics disclose internals (routes, versions, load) to anyone.",
+      "remediation": "Restrict /metrics to the monitoring network or require authentication.",
+      "timestamp": "2026-12-11T15:23:11+00:00"
+    },
+    {
+      "check_id": "EXP-APIDOCS",
+      "title": "API documentation exposed",
+      "status": "fail",
+      "severity": "low",
+      "confidence": 0.7,
+      "evidence": "GET /api-docs -> HTTP 200 (text/html); body matches Swagger/OpenAPI content",
+      "risk_rationale": "API documentation maps the attack surface for an attacker.",
+      "remediation": "Serve API docs only in non-production or behind authentication.",
+      "timestamp": "2026-12-11T15:23:11+00:00"
+    },
+    {
+      "check_id": "HDR-001",
+      "title": "Content-Security-Policy",
+      "status": "fail",
+      "severity": "low",
+      "confidence": 0.9,
+      "evidence": "Content-Security-Policy header absent in GET / response",
+      "risk_rationale": "CSP limits the impact of XSS; its absence alone is a hardening gap, not an exploitable flaw.",
+      "remediation": "Define a restrictive CSP (e.g. default-src 'self') and avoid 'unsafe-inline'/'unsafe-eval'.",
+      "timestamp": "2026-12-11T15:23:11+00:00"
+    },
+    {
+      "check_id": "HDR-002",
+      "title": "Strict-Transport-Security",
+      "status": "inconclusive",
+      "severity": "info",
+      "confidence": 1.0,
+      "evidence": "Target served over plain HTTP; HSTS is ignored by browsers on HTTP",
+      "risk_rationale": "HSTS can only be assessed on HTTPS responses.",
+      "remediation": "Serve the site over HTTPS and send Strict-Transport-Security with max-age>=15552000.",
+      "timestamp": "2026-12-11T15:23:11+00:00"
+    },
+    {
+      "check_id": "HDR-003",
+      "title": "X-Content-Type-Options",
+      "status": "pass",
+      "severity": "info",
+      "confidence": 0.95,
+      "evidence": "X-Content-Type-Options: nosniff",
+      "risk_rationale": "MIME sniffing is disabled.",
+      "remediation": "Send 'X-Content-Type-Options: nosniff'.",
+      "timestamp": "2026-12-11T15:23:11+00:00"
+    },
+    {
+      "check_id": "HDR-004",
+      "title": "Clickjacking protection",
+      "status": "pass",
+      "severity": "info",
+      "confidence": 0.9,
+      "evidence": "X-Frame-Options: SAMEORIGIN",
+      "risk_rationale": "Framing by other origins is restricted.",
+      "remediation": "Send 'X-Frame-Options: DENY|SAMEORIGIN' or CSP 'frame-ancestors'.",
+      "timestamp": "2026-12-11T15:23:11+00:00"
+    },
+    {
+      "check_id": "HDR-005",
+      "title": "Referrer-Policy",
+      "status": "fail",
+      "severity": "info",
+      "confidence": 0.9,
+      "evidence": "Referrer-Policy header absent",
+      "risk_rationale": "Browsers fall back to their default policy; minor privacy hardening gap.",
+      "remediation": "Send 'Referrer-Policy: strict-origin-when-cross-origin' or stricter.",
+      "timestamp": "2026-12-11T15:23:11+00:00"
+    },
+    {
+      "check_id": "HDR-006",
+      "title": "Permissions-Policy",
+      "status": "pass",
+      "severity": "info",
+      "confidence": 0.9,
+      "evidence": "Permissions-Policy present",
+      "risk_rationale": "Browser feature access is restricted.",
+      "remediation": "Send a Permissions-Policy that disables unused browser features.",
+      "timestamp": "2026-12-11T15:23:11+00:00"
+    },
+    {
+      "check_id": "HDR-007",
+      "title": "Technology disclosure headers",
+      "status": "pass",
+      "severity": "info",
+      "confidence": 0.8,
+      "evidence": "No X-Powered-By header and no version number in Server header",
+      "risk_rationale": "No obvious technology/version disclosure.",
+      "remediation": "Remove X-Powered-By and hide version numbers from the Server header.",
+      "timestamp": "2026-12-11T15:23:11+00:00"
+    }
+  ]
+}

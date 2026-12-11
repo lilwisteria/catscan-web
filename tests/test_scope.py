@@ -113,3 +113,19 @@ def test_timeout_and_connection_errors_become_results_not_exceptions():
         assert client.get("http://127.0.0.1:3000/").error == "timeout"
     with make_client(refused) as client:
         assert client.get("http://127.0.0.1:3000/").error == "connection_error"
+
+
+def test_redirect_keeps_request_headers_and_never_reuses_response_headers():
+    requests = []
+
+    def handler(request):
+        requests.append(request)
+        if request.url.path == "/old":
+            return httpx.Response(302, headers={"location": "/new", "x-response-only": "1"})
+        return httpx.Response(200, text="done")
+
+    with make_client(handler) as client:
+        res = client.get("http://127.0.0.1:3000/old", headers={"Origin": "https://probe.invalid"})
+    assert res.status_code == 200 and len(requests) == 2
+    assert requests[1].headers["origin"] == "https://probe.invalid"  # request header survives the hop
+    assert "x-response-only" not in requests[1].headers  # response header never leaks into the request

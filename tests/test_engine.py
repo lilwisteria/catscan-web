@@ -39,8 +39,8 @@ def ok_handler(request):
     return httpx.Response(200, headers=GOOD_HEADERS, text="<html></html>")
 
 
-def test_discovery_finds_header_check():
-    assert "HDR" in [c.id for c in discover_checks()]
+def test_discovery_finds_all_checks():
+    assert [c.id for c in discover_checks()] == ["CKE", "COR", "EXP", "HDR"]
 
 
 def test_repeated_findings_are_deduplicated():

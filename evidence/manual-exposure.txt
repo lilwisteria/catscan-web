@@ -1,0 +1,15 @@
+﻿== baseline: olmayan rastgele yol ==
+HTTP 200
+
+== /ftp/ ==
+
+    <title>listing directory /ftp/</title>
+== /metrics ==
+# HELP juiceshop_llm_input_tokens_total Number of total input tokens processed
+# TYPE juiceshop_llm_input_tokens_total counter
+== /api-docs (yönlendirmeyi takip eder) ==
+  <title>Swagger UI</title>
+== /.git/HEAD (git referansı OLMAMALI) ==
+<!--
+
+

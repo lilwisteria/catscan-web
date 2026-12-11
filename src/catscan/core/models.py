@@ -79,3 +79,26 @@ class Finding:
             "remediation": self.remediation,
             "timestamp": self.timestamp,
         }
+
+
+def make_finding(
+    check_id: str,
+    title: str,
+    status: Status,
+    severity: Severity,
+    confidence: float,
+    evidence: str,
+    rationale: str,
+    remediation: str,
+) -> Finding:
+    """Build a Finding; severity is only kept for FAIL results, other statuses use INFO."""
+    return Finding(
+        check_id=check_id,
+        title=title,
+        status=status,
+        severity=severity if status is Status.FAIL else Severity.INFO,
+        confidence=confidence,
+        evidence=evidence,
+        risk_rationale=rationale,
+        remediation=remediation,
+    )
