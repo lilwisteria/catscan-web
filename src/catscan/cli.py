@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
+from pathlib import Path
 
 from rich.console import Console
 from rich.table import Table
@@ -13,6 +15,7 @@ from catscan.core.engine import ScanReport, run_scan
 from catscan.core.http import ScopedClient
 from catscan.core.models import Status
 from catscan.core.scope import RequestBudget, ScopeError, ScopePolicy
+from catscan.reporting.diff import ReportFormatError, diff_reports, load_report
 from catscan.reporting.html_report import write_html
 from catscan.reporting.json_report import write_json
 
@@ -42,7 +45,35 @@ def build_parser() -> argparse.ArgumentParser:
         "--allow-port", type=int, action="append",
         help="extra allowed port (default: only 3000); can be repeated",
     )
+    diff = sub.add_parser("diff", help="compare two JSON reports (offline, no network)")
+    diff.add_argument("old", help="earlier JSON report")
+    diff.add_argument("new", help="later JSON report")
+    diff.add_argument("--json", metavar="FILE", help="write the diff as JSON to FILE")
     return parser
+
+
+def print_diff(result, console: Console) -> None:
+    if not result.same_target:
+        console.print(
+            f"[yellow]Warning: reports are for different targets "
+            f"({result.old_target} vs {result.new_target}).[/yellow]"
+        )
+    sections = (
+        ("New failures", result.new, "red"),
+        ("Resolved", result.resolved, "green"),
+        ("Changed (still failing)", result.changed, "yellow"),
+        ("No longer evaluable (not a fix)", result.became_inconclusive, "yellow"),
+        ("Unchanged failures", result.unchanged, "white"),
+    )
+    for title, items, style in sections:
+        console.print(f"[{style}]{title}: {len(items)}[/{style}]")
+        for e in items:
+            extra = ""
+            if "was" in e:
+                extra = f" (was {e['was']['severity']}, conf {e['was']['confidence']})"
+            elif "now" in e:
+                extra = f" (now {e['now']})"
+            console.print(f"  {e['check_id']:<14} {e['severity']:<8} {e['title']}{extra}", highlight=False)
 
 
 def print_report(report: ScanReport, console: Console) -> None:
@@ -67,9 +98,26 @@ def print_report(report: ScanReport, console: Console) -> None:
     )
 
 
+def run_diff(args: argparse.Namespace, console: Console) -> int:
+    try:
+        result = diff_reports(load_report(args.old), load_report(args.new))
+    except ReportFormatError as exc:
+        console.print(f"[red]Cannot compare:[/red] {exc}")
+        return 3
+    print_diff(result, console)
+    if args.json:
+        out = Path(args.json)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(result.to_dict(), indent=2, ensure_ascii=False), encoding="utf-8")
+        console.print(f"Diff written to {out}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     console = Console()
+    if args.command == "diff":
+        return run_diff(args, console)
     console.print(BANNER.format(version=__version__), markup=False, highlight=False)
 
     ports = frozenset(args.allow_port) if args.allow_port else frozenset({3000})
