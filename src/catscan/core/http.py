@@ -17,6 +17,8 @@ import httpx
 from catscan import __version__
 from catscan.core.scope import RequestBudget, ScopeError, ScopePolicy
 
+SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+
 
 @dataclass(frozen=True)
 class HttpResult:
@@ -68,11 +70,18 @@ class ScopedClient:
 
     def get(self, url: str, headers: dict[str, str] | None = None) -> HttpResult:
         """GET ``url``. Raises ScopeError / BudgetExceededError; other failures are returned."""
+        return self.request("GET", url, headers)
+
+    def request(self, method: str, url: str, headers: dict[str, str] | None = None) -> HttpResult:
+        """Send a read-only request. Only GET, HEAD and OPTIONS exist: CatScan never sends
+        a method that could change state on the target."""
+        if method not in SAFE_METHODS:
+            raise ValueError(f"method {method!r} is not allowed (read-only methods only)")
         current = self.policy.validate(url)
         for _ in range(self.max_redirects + 1):
             self.budget.consume()
             try:
-                with self._client.stream("GET", current, headers=headers) as resp:
+                with self._client.stream(method, current, headers=headers) as resp:
                     chunks: list[bytes] = []
                     size = 0
                     for chunk in resp.iter_bytes():

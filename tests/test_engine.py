@@ -40,7 +40,7 @@ def ok_handler(request):
 
 
 def test_discovery_finds_all_checks():
-    assert [c.id for c in discover_checks()] == ["CKE", "COR", "EXP", "HDR"]
+    assert [c.id for c in discover_checks()] == ["CKE", "COR", "ERR", "EXP", "HDR", "MTH"]
 
 
 def test_repeated_findings_are_deduplicated():

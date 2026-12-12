@@ -35,6 +35,14 @@ class ScanContext:
             self._cache[key] = self.client.get(url, headers=headers)
         return self._cache[key]
 
+    def probe(self, method: str, path: str = "/") -> HttpResult:
+        """Read-only request with another safe method (HEAD/OPTIONS); cached like ``fetch``."""
+        url = urljoin(self.target, path)
+        key = (url, (("__method__", method),))
+        if key not in self._cache:
+            self._cache[key] = self.client.request(method, url)
+        return self._cache[key]
+
 
 class BaseCheck:
     id: str = "BASE"
