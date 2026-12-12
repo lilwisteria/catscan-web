@@ -1,7 +1,7 @@
 ﻿============================= test session starts =============================
-platform win32 -- Python 3.14.7, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\yagmu\catscan-web\.venv\Scripts\python.exe
+platform win32 -- Python 3.14.7, pytest-9.2.0, pluggy-1.7.0 -- <project-dir>\.venv\Scripts\python.exe
 cachedir: .pytest_cache
-rootdir: C:\Users\yagmu\catscan-web
+rootdir: <project-dir>
 configfile: pyproject.toml
 testpaths: tests
 plugins: anyio-4.16.0
@@ -94,3 +94,4 @@ tests/test_scope.py::test_timeout_and_connection_errors_become_results_not_excep
 tests/test_scope.py::test_redirect_keeps_request_headers_and_never_reuses_response_headers PASSED [100%]
 
 ============================= 85 passed in 1.49s ==============================
+
