@@ -1,0 +1,6 @@
+﻿=== docker port juice ===
+3000/tcp -> 127.0.0.1:3000
+=== loopback (127.0.0.1) ===
+HTTP 200
+=== LAN address of this PC ===
+HTTP 000
