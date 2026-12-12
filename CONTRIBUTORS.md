@@ -1,0 +1,63 @@
+# Contributors
+
+Operation Phantom, Season 01 — Challenge 001. Every module below is part of one individual
+submission. Contributions by other people are listed explicitly; nothing is credited twice.
+
+## Author
+
+**lilwisteria** (GitHub) — owner of the project.
+
+| Module / file | Contribution |
+|---|---|
+| `src/catscan/core/` | scope guard, request budget, scoped HTTP client, finding model, scan engine |
+| `src/catscan/checks/headers.py` | security header analysis |
+| `src/catscan/checks/cors.py` | CORS policy analysis |
+| `src/catscan/checks/cookies.py` | cookie attribute analysis |
+| `src/catscan/checks/exposure.py` | exposed-path check with soft-404 baseline |
+| `src/catscan/reporting/` | JSON and HTML report generators |
+| `src/catscan/cli.py` | command line interface |
+| `tests/` | pytest suite with synthetic HTTP responses |
+| `evidence/` | scan outputs, manual verification with `curl`, environment record |
+| Lab setup | isolated OWASP Juice Shop 20.5.0 bound to `127.0.0.1:3000` |
+
+Each contribution is traceable in the Git history, for example:
+
+```
+git log --follow -- src/catscan/checks/exposure.py
+```
+
+## Other contributors
+
+None so far. When someone helps, add a row with name or GitHub user, module/file, what they did
+and a link to the commit or pull request, and add the same details in a comment at the top of
+the file:
+
+```
+# Module: <module name>
+# Author: <author>
+# Contributor: <name or GitHub user>
+# Contribution: <short description>
+```
+
+| Contributor | Module / file | Contribution | Commit / PR |
+|---|---|---|---|
+| — | — | — | — |
+
+## AI assistance
+
+Claude (Anthropic) was used as an assistant for:
+
+* discussing the challenge requirements and the architecture,
+* drafting the Python modules and the pytest suite,
+* explaining errors and proposing fixes during development.
+
+The author ran the tests and the scans in the local lab, compared the tool's output with manual
+`curl` checks, committed the work and decided which suggestions to keep. One bug found along the
+way (request headers being overwritten by response headers after a redirect) was reproduced,
+fixed and covered by regression tests.
+
+## Third-party code
+
+No third-party source code is copied into this repository. Libraries (httpx, Jinja2, Rich,
+pytest, ruff) are used as dependencies under their own licenses; OWASP Juice Shop (MIT) is used
+as the target application only.
