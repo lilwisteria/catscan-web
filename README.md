@@ -148,8 +148,10 @@ The raw environment record is in [`evidence/environment.txt`](evidence/environme
   error page lists Express stack frames, and `OPTIONS /` returns
   `Access-Control-Allow-Methods: GET,HEAD,PUT,PATCH,POST,DELETE`.
 
-**Isolation check:** `evidence/isolation-check.txt` shows the target answers on `127.0.0.1` and
-refuses connections on the machine's LAN address.
+**Isolation check:** `evidence/isolation-check.txt` shows the target answers on `127.0.0.1`,
+refuses connections on the machine's own LAN address, and does not load from two other devices
+(a phone and a second computer on the same Wi-Fi subnet). No virtual machine was used; the main evidence is that the
+Docker port is bound to `127.0.0.1` only, since a firewall could also block other devices.
 
 **Development history.** `evidence/scan1.json` → `scan4.json` are the outputs after each new
 check; `diff-scan1-scan3.json` and `diff-scan3-scan4.json` were produced by `catscan diff`
