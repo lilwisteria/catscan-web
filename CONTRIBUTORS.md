@@ -14,10 +14,13 @@ submission. Contributions by other people are listed explicitly; nothing is cred
 | `src/catscan/checks/cors.py` | CORS policy analysis |
 | `src/catscan/checks/cookies.py` | cookie attribute analysis |
 | `src/catscan/checks/exposure.py` | exposed-path check with soft-404 baseline |
-| `src/catscan/reporting/` | JSON and HTML report generators |
+| `src/catscan/checks/errors.py` | error-page information leak check (stack traces, server paths) |
+| `src/catscan/checks/methods.py` | HTTP method exposure check (read-only `OPTIONS`) |
+| `src/catscan/reporting/` | JSON and HTML report generators, `diff` comparison of two scans |
 | `src/catscan/cli.py` | command line interface |
-| `tests/` | pytest suite with synthetic HTTP responses |
-| `evidence/` | scan outputs, manual verification with `curl`, environment record |
+| `tests/` | pytest suite with synthetic HTTP responses (113 tests) |
+| `evidence/` | scan outputs, manual verification with `curl`, environment and isolation records |
+| `docs/` | technical report (PDF) |
 | Lab setup | isolated OWASP Juice Shop 20.5.0 bound to `127.0.0.1:3000` |
 
 Each contribution is traceable in the Git history, for example:
@@ -49,7 +52,8 @@ Claude (Anthropic) was used as an assistant for:
 
 * discussing the challenge requirements and the architecture,
 * drafting the Python modules and the pytest suite,
-* explaining errors and proposing fixes during development.
+* explaining errors and proposing fixes during development,
+* drafting the technical report and the demo notes.
 
 The author ran the tests and the scans in the local lab, compared the tool's output with manual
 `curl` checks, committed the work and decided which suggestions to keep. One bug found along the
