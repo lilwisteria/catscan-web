@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from rich.console import Console
+from rich.markup import escape
 from rich.table import Table
 
 from catscan import __version__
@@ -17,6 +18,7 @@ from catscan.core.models import Status
 from catscan.core.scope import RequestBudget, ScopeError, ScopePolicy
 from catscan.reporting.diff import ReportFormatError, diff_reports, load_report
 from catscan.reporting.html_report import write_html
+from catscan.reporting.integrity import IntegrityError, seal, verify
 from catscan.reporting.json_report import write_json
 
 BANNER = r"""
@@ -49,7 +51,45 @@ def build_parser() -> argparse.ArgumentParser:
     diff.add_argument("old", help="earlier JSON report")
     diff.add_argument("new", help="later JSON report")
     diff.add_argument("--json", metavar="FILE", help="write the diff as JSON to FILE")
+    seal_p = sub.add_parser("seal", help="write a SHA-256 manifest of the evidence folder (offline)")
+    seal_p.add_argument("--dir", default="evidence", help="evidence folder (default: evidence)")
+    verify_p = sub.add_parser("verify", help="check the evidence folder against its SHA-256 manifest")
+    verify_p.add_argument("--dir", default="evidence", help="evidence folder (default: evidence)")
+    verify_p.add_argument("--sums", metavar="FILE", help="manifest (default: <dir>/SHA256SUMS.txt)")
     return parser
+
+
+def run_seal(args: argparse.Namespace, console: Console) -> int:
+    try:
+        out, count = seal(args.dir)
+    except IntegrityError as exc:
+        console.print(f"[red]Cannot seal:[/red] {escape(str(exc))}")
+        return 3
+    console.print(f"Sealed {count} files -> {escape(str(out))}")
+    return 0
+
+
+def run_verify(args: argparse.Namespace, console: Console) -> int:
+    try:
+        res = verify(args.dir, args.sums)
+    except IntegrityError as exc:
+        console.print(f"[red]Cannot verify:[/red] {escape(str(exc))}")
+        return 3
+    console.print(f"[green]OK: {len(res.ok)}[/green]")
+    for title, items, style in (
+        ("MODIFIED", res.modified, "red"),
+        ("MISSING", res.missing, "red"),
+        ("NOT IN MANIFEST", res.new, "yellow"),
+    ):
+        if items:
+            console.print(f"[{style}]{title}: {len(items)}[/{style}]")
+            for rel in items:
+                console.print(f"  {escape(rel)}", highlight=False)
+    if res.passed:
+        console.print("[green]Evidence matches the manifest.[/green]")
+        return 0
+    console.print("[red]Evidence does NOT match the manifest.[/red]")
+    return 4
 
 
 def print_diff(result, console: Console) -> None:
@@ -118,6 +158,10 @@ def main(argv: list[str] | None = None) -> int:
     console = Console()
     if args.command == "diff":
         return run_diff(args, console)
+    if args.command == "seal":
+        return run_seal(args, console)
+    if args.command == "verify":
+        return run_verify(args, console)
     console.print(BANNER.format(version=__version__), markup=False, highlight=False)
 
     ports = frozenset(args.allow_port) if args.allow_port else frozenset({3000})
