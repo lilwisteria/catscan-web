@@ -4,3 +4,5 @@
 HTTP 200
 === LAN address of this PC ===
 HTTP 000
+=== second device (phone on the same Wi-Fi, same /24 subnet) ===
+Phone browser -> http://<PC LAN address>:3000 : page did not load (2026-12-14)
