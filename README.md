@@ -53,6 +53,11 @@ Each observation becomes a **finding** with: check id, timestamp, status (`pass`
 * **Scan comparison.** `catscan diff` compares two JSON reports offline and separates new
   failures, resolved ones, changed severity and checks that merely became *not evaluable* (so a
   check that stopped working is not mistaken for a fix).
+* **Evidence integrity.** `catscan seal` writes a SHA-256 manifest of the `evidence/` folder and
+  `catscan verify` reports modified, missing or unlisted files. Text files are hashed with
+  line endings normalised, so a Windows checkout (CRLF) still verifies; the manifest is treated as
+  untrusted input (absolute paths and `..` are rejected). A manifest detects later changes but
+  cannot prove who produced the evidence, so the Git history remains the second witness.
 * **Robust engine.** Checks are plug-ins discovered automatically; a crashing check is reported
   as `inconclusive` (without leaking the exception message) instead of aborting the scan;
   identical findings are de-duplicated; identical requests are cached so they cost no budget.
@@ -97,6 +102,17 @@ python -m catscan diff evidence/scan3.json evidence/scan4.json --json evidence/d
 ```
 
 Exit code `3` = a file is not a valid CatScan report.
+
+Seal and verify the evidence folder (offline):
+
+```
+python -m catscan seal
+python -m catscan verify
+```
+
+`verify` exits with `0` when everything matches, `4` when a file was modified, is missing or is
+not in the manifest, and `3` when the manifest itself is unreadable. Run `seal` again after you
+intentionally change anything in `evidence/`.
 
 ## Test environment
 
@@ -148,6 +164,9 @@ The raw environment record is in [`evidence/environment.txt`](evidence/environme
   error page lists Express stack frames, and `OPTIONS /` returns
   `Access-Control-Allow-Methods: GET,HEAD,PUT,PATCH,POST,DELETE`.
 
+**Evidence integrity:** `python -m catscan verify` checks every file in `evidence/` against
+`evidence/SHA256SUMS.txt`.
+
 **Isolation check:** `evidence/isolation-check.txt` shows the target answers on `127.0.0.1`,
 refuses connections on the machine's own LAN address, and does not load from two other devices
 (a phone and a second computer on the same Wi-Fi subnet). No virtual machine was used; the main evidence is that the
@@ -163,7 +182,7 @@ and show exactly which findings each step added. `evidence/report.html` is the H
 python -m pytest -q
 ```
 
-113 tests (at the time of writing), all using synthetic HTTP responses (`httpx.MockTransport`)
+129 tests (at the time of writing), all using synthetic HTTP responses (`httpx.MockTransport`)
 except one small suite that talks to a real local keep-alive server. They cover positive and
 negative cases for every check, timeouts and connection errors, server errors, repeated
 findings, crashing checks, exhausted request budgets, out-of-scope URLs and redirects, masking of
@@ -176,7 +195,7 @@ src/catscan/
   cli.py                 command line interface
   core/    models.py  scope.py  http.py  engine.py
   checks/  headers.py  cors.py  cookies.py  exposure.py  errors.py  methods.py
-  reporting/  json_report.py  html_report.py  diff.py  templates/report.html
+  reporting/  json_report.py  html_report.py  diff.py  integrity.py  templates/report.html
 tests/                   pytest suite
 evidence/                scan outputs, manual verification, environment record
 docs/                    technical report
@@ -189,6 +208,8 @@ docs/                    technical report
 * `MTH-002` only reports what the server *advertises*; whether a write method really works
   without authorisation needs manual review (CatScan does not send write methods).
 * `ERR-001` uses a single provoked error; other error paths may behave differently.
+* The SHA-256 manifest (`evidence/SHA256SUMS.txt`) shows that evidence was not changed afterwards;
+  it does not prove who created it.
 * The exposure check uses a short, fixed path list, so absence of findings is not proof of safety.
 * TLS configuration is not analysed (the lab target is plain HTTP); HTTPS-only checks report
   `inconclusive` on HTTP targets.
