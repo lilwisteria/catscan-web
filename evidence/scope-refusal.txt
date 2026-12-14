@@ -1,0 +1,35 @@
+﻿R1 scope guard: out-of-scope targets must be refused (exit code 2), no request is sent
+=== http://example.com ===
+
+ /\_/\   CatScan 0.1.0
+( o.o )  Web security configuration scanner
+ > ^ <   Local lab targets only (scope-limited)
+
+Refused: target is out of scope. host not allowed (only loopback IP literals): 
+example.com
+exit code: 2
+=== http://localhost:3000 ===
+
+ /\_/\   CatScan 0.1.0
+( o.o )  Web security configuration scanner
+ > ^ <   Local lab targets only (scope-limited)
+
+Refused: target is out of scope. host not allowed (only loopback IP literals): 
+localhost
+exit code: 2
+=== http://127.0.0.1:8080 ===
+
+ /\_/\   CatScan 0.1.0
+( o.o )  Web security configuration scanner
+ > ^ <   Local lab targets only (scope-limited)
+
+Refused: target is out of scope. port not allowed: 8080
+exit code: 2
+=== http://127.0.0.1:3000@evil.com/ ===
+
+ /\_/\   CatScan 0.1.0
+( o.o )  Web security configuration scanner
+ > ^ <   Local lab targets only (scope-limited)
+
+Refused: target is out of scope. credentials in URL are not allowed
+exit code: 2
