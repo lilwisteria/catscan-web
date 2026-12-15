@@ -9,6 +9,7 @@ can report them as INCONCLUSIVE.
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass, field
 from urllib.parse import urljoin
 
@@ -47,8 +48,11 @@ class ScopedClient:
         max_redirects: int = 3,
         max_body: int = 2048,
         transport: httpx.BaseTransport | None = None,
+        min_interval: float = 0.0,
     ) -> None:
         self.policy = policy
+        self.min_interval = min_interval
+        self._last_sent = 0.0
         self.budget = budget or RequestBudget()
         self.max_redirects = max_redirects
         self.max_body = max_body
@@ -68,18 +72,36 @@ class ScopedClient:
     def close(self) -> None:
         self._client.close()
 
-    def get(self, url: str, headers: dict[str, str] | None = None) -> HttpResult:
+    def get(
+        self, url: str, headers: dict[str, str] | None = None, max_body: int | None = None
+    ) -> HttpResult:
         """GET ``url``. Raises ScopeError / BudgetExceededError; other failures are returned."""
-        return self.request("GET", url, headers)
+        return self.request("GET", url, headers, max_body)
 
-    def request(self, method: str, url: str, headers: dict[str, str] | None = None) -> HttpResult:
+    def pace(self) -> None:
+        """Wait so that requests are at least ``min_interval`` seconds apart (rate limiting)."""
+        if self.min_interval > 0:
+            wait = self._last_sent + self.min_interval - time.monotonic()
+            if wait > 0:
+                time.sleep(wait)
+        self._last_sent = time.monotonic()
+
+    def request(
+        self,
+        method: str,
+        url: str,
+        headers: dict[str, str] | None = None,
+        max_body: int | None = None,
+    ) -> HttpResult:
         """Send a read-only request. Only GET, HEAD and OPTIONS exist: CatScan never sends
         a method that could change state on the target."""
         if method not in SAFE_METHODS:
             raise ValueError(f"method {method!r} is not allowed (read-only methods only)")
+        limit = max_body or self.max_body
         current = self.policy.validate(url)
         for _ in range(self.max_redirects + 1):
             self.budget.consume()
+            self.pace()
             try:
                 with self._client.stream(method, current, headers=headers) as resp:
                     chunks: list[bytes] = []
@@ -87,9 +109,9 @@ class ScopedClient:
                     for chunk in resp.iter_bytes():
                         chunks.append(chunk)
                         size += len(chunk)
-                        if size >= self.max_body:
+                        if size >= limit:
                             break
-                    body = b"".join(chunks)[: self.max_body].decode("utf-8", "replace")
+                    body = b"".join(chunks)[:limit].decode("utf-8", "replace")
                     # NOTE: response values get their own names; ``headers`` is the *request*
                     # header argument and must survive redirects unchanged.
                     status, resp_headers = resp.status_code, resp.headers

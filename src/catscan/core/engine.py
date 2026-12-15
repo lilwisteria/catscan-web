@@ -25,14 +25,21 @@ from catscan.core.scope import BudgetExceededError, ScopeError
 class ScanContext:
     target: str
     client: ScopedClient
+    # Passive profile: set automatically for an explicitly authorised *remote* host. Checks that
+    # would request data-bearing endpoints must skip them (see checks/api.py).
+    passive: bool = False
     _cache: dict[tuple[str, tuple[tuple[str, str], ...]], HttpResult] = field(default_factory=dict)
 
-    def fetch(self, path: str = "/", headers: dict[str, str] | None = None) -> HttpResult:
-        """GET ``path`` relative to the target; identical (url, headers) requests are cached."""
+    def fetch(
+        self, path: str = "/", headers: dict[str, str] | None = None, max_body: int | None = None
+    ) -> HttpResult:
+        """GET ``path`` relative to the target; identical (url, headers) requests are cached.
+
+        ``max_body`` raises the read limit for this request only (used for API definitions)."""
         url = urljoin(self.target, path)
-        key = (url, tuple(sorted((headers or {}).items())))
+        key = (url, tuple(sorted((headers or {}).items())) + (("__max__", str(max_body)),))
         if key not in self._cache:
-            self._cache[key] = self.client.get(url, headers=headers)
+            self._cache[key] = self.client.get(url, headers=headers, max_body=max_body)
         return self._cache[key]
 
     def probe(self, method: str, path: str = "/") -> HttpResult:
@@ -117,7 +124,7 @@ def run_scan(
     """
     client.policy.validate(target)
     selected = checks if checks is not None else discover_checks()
-    ctx = ScanContext(target=target, client=client)
+    ctx = ScanContext(target=target, client=client, passive=client.policy.is_remote(target))
     started = utc_now()
 
     findings: list[Finding] = []

@@ -17,3 +17,5 @@ pytest==9.2.0
 rich==15.0.0
 ruff==0.17.7
 typing_extensions==4.16.0
+
+cryptography>=42

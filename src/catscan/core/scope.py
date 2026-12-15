@@ -8,6 +8,10 @@ Design decisions (explained in the technical report):
 * URLs with embedded credentials (``user:pass@host``) are rejected, which also
   blocks the classic ``http://127.0.0.1:3000@evil.com/`` trick.
 * The request budget bounds the total number of requests per scan.
+* **Explicit remote allow-list (opt-in).** A single named host can be authorised with
+  ``remote_hosts`` (CLI: ``--allow-host``). It must be an exact hostname - no wildcards, no
+  IPs, no ports other than 443 - and only over ``https``. Anything else stays refused, and
+  every redirect hop is re-validated, so a scan cannot leave the authorised host.
 """
 
 from __future__ import annotations
@@ -25,10 +29,42 @@ class BudgetExceededError(Exception):
     """Raised when the request budget of a scan is used up."""
 
 
+def _check_remote_host(name: str) -> None:
+    """Reject anything that is not a plain, exact hostname."""
+    ok = (
+        bool(name)
+        and name == name.lower()
+        and not any(c in name for c in "*/:@ \\?#")
+        and "." in name
+        and not name.endswith(".")
+    )
+    if ok:
+        try:
+            ipaddress.ip_address(name)
+            ok = False  # IP literals are only ever accepted as loopback
+        except ValueError:
+            pass
+    if not ok:
+        raise ValueError(f"remote host must be an exact lowercase hostname, got {name!r}")
+
+
 @dataclass(frozen=True)
 class ScopePolicy:
     allowed_ports: frozenset[int] = frozenset({3000})
     allowed_schemes: tuple[str, ...] = ("http", "https")
+    remote_hosts: frozenset[str] = frozenset()
+
+    def __post_init__(self) -> None:
+        for name in self.remote_hosts:
+            _check_remote_host(name)
+
+    def is_remote(self, url: str) -> bool:
+        """True if ``url`` points at one of the explicitly authorised remote hosts."""
+        try:
+            host = urlsplit(url).hostname
+        except ValueError:
+            return False
+        return host is not None and host in self.remote_hosts
 
     def validate(self, url: str) -> str:
         """Return ``url`` unchanged if it is in scope, otherwise raise ``ScopeError``."""
@@ -51,6 +87,12 @@ class ScopePolicy:
         try:
             ip = ipaddress.ip_address(host)
         except ValueError:
+            if host in self.remote_hosts:
+                if parts.scheme != "https":
+                    raise ScopeError(f"authorised remote host requires https: {host}") from None
+                if port not in (None, 443):
+                    raise ScopeError(f"authorised remote host only allows port 443: {port}") from None
+                return url
             raise ScopeError(f"host not allowed (only loopback IP literals): {host}") from None
         if not ip.is_loopback:
             raise ScopeError(f"host is not a loopback address: {host}")
