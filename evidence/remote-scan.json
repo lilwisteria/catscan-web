@@ -1,0 +1,111 @@
+{
+  "target": "https://challenge.phantom-lab.org",
+  "started_at": "2026-12-15T09:55:10+00:00",
+  "finished_at": "2026-12-15T09:55:24+00:00",
+  "requests_used": 16,
+  "checks_run": [
+    "API",
+    "CKE",
+    "COR",
+    "ERR",
+    "EXP",
+    "HDR",
+    "MTH",
+    "TLS"
+  ],
+  "summary": {
+    "pass": 0,
+    "fail": 0,
+    "inconclusive": 8
+  },
+  "findings": [
+    {
+      "check_id": "API-000",
+      "title": "API security",
+      "status": "inconclusive",
+      "severity": "info",
+      "confidence": 0.7,
+      "evidence": "no API root answered like an API (JSON or 401/403) on the probed paths",
+      "risk_rationale": "Without a detected API surface the API checks have nothing to evaluate.",
+      "remediation": "Run the scan again with a target that exposes an API, or add its root path.",
+      "timestamp": "2026-12-15T09:55:19+00:00"
+    },
+    {
+      "check_id": "CKE-000",
+      "title": "Cookie attributes",
+      "status": "inconclusive",
+      "severity": "info",
+      "confidence": 1.0,
+      "evidence": "request failed: connection_error",
+      "risk_rationale": "No cookie was observed, so there is nothing to assess.",
+      "remediation": "Re-run after an action that sets a cookie (for example after login) if cookies matter.",
+      "timestamp": "2026-12-15T09:55:20+00:00"
+    },
+    {
+      "check_id": "COR-000",
+      "title": "CORS policy",
+      "status": "inconclusive",
+      "severity": "info",
+      "confidence": 1.0,
+      "evidence": "request failed: connection_error",
+      "risk_rationale": "Without an answer the CORS policy cannot be assessed.",
+      "remediation": "Make sure the target is reachable and re-run the scan.",
+      "timestamp": "2026-12-15T09:55:21+00:00"
+    },
+    {
+      "check_id": "ERR-000",
+      "title": "Error page information leak",
+      "status": "inconclusive",
+      "severity": "info",
+      "confidence": 1.0,
+      "evidence": "request failed: connection_error",
+      "risk_rationale": "Without an answer the error handling cannot be assessed.",
+      "remediation": "Make sure the target is reachable and re-run the scan.",
+      "timestamp": "2026-12-15T09:55:22+00:00"
+    },
+    {
+      "check_id": "EXP-ERR",
+      "title": "Exposed sensitive paths",
+      "status": "inconclusive",
+      "severity": "info",
+      "confidence": 1.0,
+      "evidence": "baseline request failed: connection_error",
+      "risk_rationale": "Paths that could not be requested cannot be assessed.",
+      "remediation": "Make sure the target is reachable and re-run the scan.",
+      "timestamp": "2026-12-15T09:55:23+00:00"
+    },
+    {
+      "check_id": "HDR-000",
+      "title": "Target did not answer",
+      "status": "inconclusive",
+      "severity": "info",
+      "confidence": 1.0,
+      "evidence": "request failed: connection_error",
+      "risk_rationale": "Without a usable response the security headers cannot be assessed.",
+      "remediation": "Make sure the target is running and reachable, then re-run the scan.",
+      "timestamp": "2026-12-15T09:55:23+00:00"
+    },
+    {
+      "check_id": "MTH-000",
+      "title": "HTTP methods",
+      "status": "inconclusive",
+      "severity": "info",
+      "confidence": 1.0,
+      "evidence": "request failed: connection_error",
+      "risk_rationale": "Without an answer the allowed methods cannot be assessed.",
+      "remediation": "Make sure the target is reachable and re-run the scan.",
+      "timestamp": "2026-12-15T09:55:24+00:00"
+    },
+    {
+      "check_id": "TLS-000",
+      "title": "TLS configuration",
+      "status": "inconclusive",
+      "severity": "info",
+      "confidence": 0.8,
+      "evidence": "connection failed (gaierror)",
+      "risk_rationale": "The TLS setup could not be assessed from this result, so nothing is concluded.",
+      "remediation": "Re-run against an https:// target that is reachable from this machine.",
+      "timestamp": "2026-12-15T09:55:24+00:00"
+    }
+  ]
+}

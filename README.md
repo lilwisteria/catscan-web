@@ -29,7 +29,7 @@ It is deliberately *not* an exploitation tool: it sends a small number of read-o
 | `API-*` | `checks/api.py` | API surface discovery, anonymous access to a fixed list of sensitive-looking routes (`GET` only; a 200 JSON answer counts only if a catch-all baseline rules out false positives), sensitive-looking **field names** in anonymous JSON (names only, never values), JSON served with a non-JSON content type, stack traces on unknown API routes, CORS on an API route, rate-limit signals (absence is *not evaluable*, never a fail), and authentication coverage of an exposed OpenAPI file |
 
 Each observation becomes a **finding** with: check id, timestamp, status (`pass` / `fail` /
-`inconclusive`), severity, confidence (0–1), evidence summary, risk rationale and remediation.
+`inconclusive` / `not_applicable`), severity, confidence (0–1), evidence summary, risk rationale and remediation.
 
 ## Design decisions (what makes it more than a wrapper)
 
@@ -38,8 +38,12 @@ Each observation becomes a **finding** with: check id, timestamp, status (`pass`
   allowed ports pass, URLs with embedded credentials (`http://127.0.0.1:3000@evil.com/`) are
   rejected, redirects are followed manually and **every hop is re-validated**; a redirect that
   leaves the scope is not followed. A request budget (default 50) bounds every scan.
-* **Three statuses, not two (R5).** A control that cannot be judged — HSTS over plain HTTP, no
-  cookies set, a timed-out request — is reported as `inconclusive`, never as a pass or a fail.
+* **Four statuses, not two (R5).** `not_applicable` means the control does not exist for this
+  target (TLS and HSTS on a plain-HTTP lab, cookie flags when no cookie is set, an API check when no
+  API surface answers): the tool returns only an information line and the control is never counted as
+  a pass or a fail. `inconclusive` means the control *does* apply but could not be judged (timeout,
+  failed request, rate limiting that cannot be proven without flooding). The two are kept apart on
+  purpose: a DNS or connection failure is never hidden as "not applicable".
 * **Severity reflects exploitability, not just absence (R2).** A missing header alone is a
   hardening gap and is never rated above `low`. CORS severity depends on the *combination* of
   headers (reflected origin + credentials = high; plain `*` = low).
@@ -54,7 +58,7 @@ Each observation becomes a **finding** with: check id, timestamp, status (`pass`
   other method raises an error before a request is made (covered by a test). Methods such as
   `PUT` or `DELETE` are therefore only ever *read from* the server's `OPTIONS` answer, never sent.
 * **Scan comparison.** `catscan diff` compares two JSON reports offline and separates new
-  failures, resolved ones, changed severity and checks that merely became *not evaluable* (so a
+  failures, resolved ones, changed severity and checks that merely became *not evaluable or not applicable* (so a
   check that stopped working is not mistaken for a fix).
 * **Evidence integrity.** `catscan seal` writes a SHA-256 manifest of the `evidence/` folder and
   `catscan verify` reports modified, missing or unlisted files. Text files are hashed with
@@ -65,7 +69,7 @@ Each observation becomes a **finding** with: check id, timestamp, status (`pass`
   hostname: no wildcards, no IP addresses, `https` and port 443 only, every redirect hop
   re-validated. For such a host CatScan switches to a *passive profile*: a smaller request budget
   (default 40, at most 60), at least 0.5 s between requests, and the API checks that would request
-  data routes (users, admin configuration) are **skipped** and reported as *not evaluable*. The
+  data routes (users, admin configuration) are **skipped** and reported as `inconclusive`. The
   default behaviour (loopback only) is unchanged without the flag, and tests assert that no
   request leaves for a host that was not authorised.
 * **Checks that cannot prove something say so.** `API-RATE` cannot prove a missing rate limit
@@ -114,7 +118,7 @@ python -m catscan scan http://127.0.0.1:3000 --json evidence/scan.json --html ev
 | Option | Meaning |
 |---|---|
 | `--json FILE` | write the machine-readable report |
-| `--html FILE` | write the human-readable report (passed / failed / not evaluable in separate sections) |
+| `--html FILE` | write the human-readable report (passed / failed / not evaluable / not applicable in separate sections) |
 | `--max-requests N` | request budget (default 50; 40 for an allowed remote host) |
 | `--timeout S` | seconds per request (default 5) |
 | `--delay S` | seconds between requests (an allowed remote host always gets at least 0.5) |
@@ -123,15 +127,17 @@ python -m catscan scan http://127.0.0.1:3000 --json evidence/scan.json --html ev
 
 Exit code `0` = scan completed, `2` = target refused as out of scope (or invalid `--allow-host`).
 
-**Scanning the challenge's named target.** The Operation Phantom guide names
-`https://challenge.phantom-lab.org` as the educational target. CatScan refuses it unless you opt in
-explicitly, and then scans it with the passive profile only:
+**Remote hosts (optional).** The target for all results below is a local, isolated Juice Shop. The
+challenge guide also names `https://challenge.phantom-lab.org`; on 2026-12-15 that name did not
+resolve (`NXDOMAIN` from three different resolvers), and the attempt, kept in `evidence/remote-scan.json`,
+reported every check as `inconclusive` with no request reaching a server. CatScan still refuses any
+remote name unless you opt in explicitly, and then scans it with the passive profile only:
 
 ```
 python -m catscan scan https://challenge.phantom-lab.org --allow-host challenge.phantom-lab.org --json evidence/remote-scan.json
 ```
 
-Use this only because the challenge guide names that host as its test environment; never for any
+Use this only for a host you have explicit permission to test; never for any
 other system.
 
 **Web interface** (loopback only; prints a URL with a one-time token):
@@ -143,9 +149,9 @@ python -m catscan ui
 **AI-assisted explanation** (optional):
 
 ```
-python -m catscan analyze evidence/scan5.json --lang tr          # writes a prompt file, sends nothing
+python -m catscan analyze evidence/scan6.json --lang tr          # writes a prompt file, sends nothing
 $env:ANTHROPIC_API_KEY = "<your key>"                            # PowerShell; never write the key into a file
-python -m catscan analyze evidence/scan5.json --lang tr --send   # sends the scrubbed findings, writes a .md
+python -m catscan analyze evidence/scan6.json --lang tr --send   # sends the scrubbed findings, writes a .md
 ```
 
 Compare two scans (works offline, no network access at all):
@@ -187,11 +193,14 @@ docker port juice          # must print 127.0.0.1:3000, never 0.0.0.0
 
 The raw environment record is in [`evidence/environment.txt`](evidence/environment.txt).
 
-## Results on Juice Shop 20.5.0 (scan5 of 2026-12-15, CatScan 0.2.0)
+## Results on Juice Shop 20.5.0 (scan6 of 2026-12-15, CatScan 0.2.0)
 
-22 findings from 34 requests: **6 passed, 12 failed, 4 not evaluable**. Compared with the previous
-scan (`evidence/diff-scan4-scan5.json`) there are four new failures, all from the new API checks,
-and nothing resolved or turned not evaluable.
+22 findings from 34 requests: **6 passed, 12 failed, 1 not evaluable, 3 not applicable**. The
+twelve failures are identical to scan5 (`catscan diff` reports 0 new, 0 resolved, 0 changed); scan6
+only separates controls that do not apply to a plain-HTTP, cookie-less lab from controls that could
+not be judged. Compared with scan4, scan5 had added four failures, all from the new API checks
+(`evidence/diff-scan4-scan5.json`). Juice Shop is deliberately vulnerable, so many of these are
+known properties of the training image, not mistakes of the tool.
 
 | Finding | Status | Severity | Note |
 |---|---|---|---|
@@ -207,7 +216,8 @@ and nothing resolved or turned not evaluable.
 | `MTH-002` | fail | info (confidence 0.4) | `OPTIONS /` advertises `PUT, PATCH, DELETE`; advertised only, not tested |
 | `HDR-005` | fail | info | no Referrer-Policy |
 | `HDR-003/004/006/007`, `API-CTYPE`, `API-FIELDS` | pass | info | nosniff, `X-Frame-Options: SAMEORIGIN`, Permissions-Policy present, no version disclosure; JSON served as JSON; no sensitive-looking field names in the inspected anonymous responses (confidence 0.5) |
-| `HDR-002`, `CKE-000`, `API-RATE`, `TLS-000` | inconclusive | info | HSTS cannot be judged over plain HTTP; no cookies set; rate limiting cannot be proven without flooding; the target is plain HTTP so there is no TLS to evaluate |
+| `HDR-002`, `CKE-000`, `TLS-000` | not applicable | info | HSTS and TLS do not exist on a plain-HTTP target; no cookies are set, so there are no flags to judge |
+| `API-RATE` | inconclusive | info | rate limiting cannot be proven without flooding the target, which CatScan never does |
 
 **Manual verification** (evidence in `evidence/`):
 
@@ -233,10 +243,14 @@ refuses connections on the machine's own LAN address, and does not load from two
 (a phone and a second computer on the same Wi-Fi subnet). No virtual machine was used; the main evidence is that the
 Docker port is bound to `127.0.0.1` only, since a firewall could also block other devices.
 
-**Development history.** `evidence/scan1.json` → `scan5.json` are the outputs after each new
+**Offline run:** `evidence/offline-check.txt` and `evidence/scan-offline.json` record a scan made with
+the computer's network connection switched off (`Test-Connection 8.8.8.8` failed): same 22 findings,
+no difference to scan5. The tool needs no outside network to work against the local target.
+
+**Development history.** `evidence/scan1.json` → `scan6.json` are the outputs after each new
 check; `diff-scan1-scan3.json`, `diff-scan3-scan4.json` and `diff-scan4-scan5.json` were produced by
 `catscan diff` and show exactly which findings each step added. `evidence/report.html` and
-`evidence/report-scan5.html` are HTML reports.
+`evidence/report-scan6.html` are HTML reports.
 
 ## Tests
 
@@ -244,7 +258,7 @@ check; `diff-scan1-scan3.json`, `diff-scan3-scan4.json` and `diff-scan4-scan5.js
 python -m pytest -q
 ```
 
-258 tests, almost all using synthetic HTTP responses (`httpx.MockTransport`). Two small suites use
+261 tests, almost all using synthetic HTTP responses (`httpx.MockTransport`). Two small suites use
 real local sockets: a keep-alive HTTP server and a throw-away TLS server with a one-off test
 certificate generated at run time (no key material is stored in the repository). They cover
 positive and negative cases for every check, timeouts and connection errors, server errors, repeated
@@ -279,7 +293,7 @@ docs/                    technical report
 * The SHA-256 manifest (`evidence/SHA256SUMS.txt`) shows that evidence was not changed afterwards;
   it does not prove who created it.
 * The exposure check uses a short, fixed path list, so absence of findings is not proof of safety.
-* The lab target (Juice Shop in Docker) is plain HTTP, so the TLS check reports `inconclusive`
+* The lab target (Juice Shop in Docker) is plain HTTP, so the TLS check reports `not_applicable`
   there; it was exercised against a local TLS server with self-signed, expired and TLS-1.2-only
   settings. It does not inspect key size or signature algorithm (standard library only).
 * The API checks use a short fixed route list and never log in, so they cannot judge
