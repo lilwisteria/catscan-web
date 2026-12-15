@@ -1,5 +1,7 @@
 # CatScan
 
+<p align="center"><img src="docs/banner.jpg" alt="CatScan: scope-limited web security configuration scanner" width="900"></p>
+
 ```
  /\_/\   CatScan
 ( o.o )  Scope-limited web security configuration scanner
