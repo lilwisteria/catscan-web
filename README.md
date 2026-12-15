@@ -6,6 +6,10 @@
  > ^ <   Built for the Operation Phantom challenge (Season 01, Challenge 001)
 ```
 
+![Python](https://img.shields.io/badge/python-3.9%2B-blue) ![License](https://img.shields.io/badge/license-MIT-green) ![Tests](https://img.shields.io/badge/tests-261%20passing-brightgreen) ![Scope](https://img.shields.io/badge/scope-loopback%20only-orange) ![Requests](https://img.shields.io/badge/methods-GET%20%7C%20HEAD%20%7C%20OPTIONS-lightgrey)
+
+[What it checks](#-what-it-checks) · [Design](#-design-decisions-what-makes-it-more-than-a-wrapper) · [Install](#-install-and-run) · [Results](#-results-on-juice-shop-2050-scan6-of-2026-12-15-catscan-020) · [Tests](#-tests)
+
 CatScan is a small Python tool that inspects the HTTP security configuration of **one local lab
 target** and reports what it observed, with evidence, a confidence level and a remediation hint.
 It is deliberately *not* an exploitation tool: it sends a small number of read-only requests (`GET`, `HEAD`,
@@ -13,9 +17,9 @@ It is deliberately *not* an exploitation tool: it sends a small number of read-o
 
 > **Use only against targets you own and run yourself, or a host you have explicit permission to test.**
 > CatScan refuses every address except loopback IP literals on an allowed port (default `3000`) and
-> the single exact hostname you authorise with `--allow-host`. See [Design decisions](#design-decisions-what-makes-it-more-than-a-wrapper).
+> the single exact hostname you authorise with `--allow-host`. See [Design decisions](#-design-decisions-what-makes-it-more-than-a-wrapper).
 
-## What it checks
+## 🔍 What it checks
 
 | ID prefix | Module | What it looks at |
 |---|---|---|
@@ -31,7 +35,7 @@ It is deliberately *not* an exploitation tool: it sends a small number of read-o
 Each observation becomes a **finding** with: check id, timestamp, status (`pass` / `fail` /
 `inconclusive` / `not_applicable`), severity, confidence (0–1), evidence summary, risk rationale and remediation.
 
-## Design decisions (what makes it more than a wrapper)
+## 🧠 Design decisions (what makes it more than a wrapper)
 
 * **Scope guard (R1).** Default-deny. Only loopback IP literals are accepted — the *name*
   `localhost` is rejected on purpose because it is resolved through DNS / the hosts file. Only
@@ -91,7 +95,7 @@ Each observation becomes a **finding** with: check id, timestamp, status (`pass`
 * **Safe HTML report.** Text that originates from the target is HTML-escaped, the report has no
   JavaScript and no external resources.
 
-## Install and run
+## 🚀 Install and run
 
 Requires Python 3.9+ (developed and tested with Python 3.14.7).
 
@@ -173,7 +177,7 @@ python -m catscan verify
 not in the manifest, and `3` when the manifest itself is unreadable. Run `seal` again after you
 intentionally change anything in `evidence/`.
 
-## Test environment
+## 🧪 Test environment
 
 All results below were produced against a local, isolated copy of **OWASP Juice Shop**:
 
@@ -193,7 +197,7 @@ docker port juice          # must print 127.0.0.1:3000, never 0.0.0.0
 
 The raw environment record is in [`evidence/environment.txt`](evidence/environment.txt).
 
-## Results on Juice Shop 20.5.0 (scan6 of 2026-12-15, CatScan 0.2.0)
+## 📊 Results on Juice Shop 20.5.0 (scan6 of 2026-12-15, CatScan 0.2.0)
 
 22 findings from 34 requests: **6 passed, 12 failed, 1 not evaluable, 3 not applicable**. The
 twelve failures are identical to scan5 (`catscan diff` reports 0 new, 0 resolved, 0 changed); scan6
@@ -204,20 +208,20 @@ known properties of the training image, not mistakes of the tool.
 
 | Finding | Status | Severity | Note |
 |---|---|---|---|
-| `EXP-DIRLIST` `/ftp/` | fail | medium | directory listing enabled |
-| `ERR-001` | fail | medium | HTTP 400 error page contains a JavaScript stack trace and `node_modules` paths |
-| `API-ERROR` | fail | medium | an unknown `/rest/...` route returns HTTP 500 with a stack trace |
-| `API-AUTH-CONFIG` | fail | medium | `/rest/admin/application-configuration` answers HTTP 200 JSON without credentials (body not stored) |
-| `API-AUTH-VERSION` | fail | low | `/rest/admin/application-version` answers HTTP 200 JSON without credentials |
-| `EXP-METRICS` `/metrics` | fail | low | Prometheus metrics readable |
-| `EXP-APIDOCS` `/api-docs` | fail | low | Swagger UI reachable (after an in-scope redirect) |
-| `COR-001`, `API-CORS-001` | fail | low | `Access-Control-Allow-Origin: *` on `/` and on an API route |
-| `HDR-001` | fail | low | no Content-Security-Policy |
-| `MTH-002` | fail | info (confidence 0.4) | `OPTIONS /` advertises `PUT, PATCH, DELETE`; advertised only, not tested |
-| `HDR-005` | fail | info | no Referrer-Policy |
-| `HDR-003/004/006/007`, `API-CTYPE`, `API-FIELDS` | pass | info | nosniff, `X-Frame-Options: SAMEORIGIN`, Permissions-Policy present, no version disclosure; JSON served as JSON; no sensitive-looking field names in the inspected anonymous responses (confidence 0.5) |
-| `HDR-002`, `CKE-000`, `TLS-000` | not applicable | info | HSTS and TLS do not exist on a plain-HTTP target; no cookies are set, so there are no flags to judge |
-| `API-RATE` | inconclusive | info | rate limiting cannot be proven without flooding the target, which CatScan never does |
+| `EXP-DIRLIST` `/ftp/` | ❌ fail | medium | directory listing enabled |
+| `ERR-001` | ❌ fail | medium | HTTP 400 error page contains a JavaScript stack trace and `node_modules` paths |
+| `API-ERROR` | ❌ fail | medium | an unknown `/rest/...` route returns HTTP 500 with a stack trace |
+| `API-AUTH-CONFIG` | ❌ fail | medium | `/rest/admin/application-configuration` answers HTTP 200 JSON without credentials (body not stored) |
+| `API-AUTH-VERSION` | ❌ fail | low | `/rest/admin/application-version` answers HTTP 200 JSON without credentials |
+| `EXP-METRICS` `/metrics` | ❌ fail | low | Prometheus metrics readable |
+| `EXP-APIDOCS` `/api-docs` | ❌ fail | low | Swagger UI reachable (after an in-scope redirect) |
+| `COR-001`, `API-CORS-001` | ❌ fail | low | `Access-Control-Allow-Origin: *` on `/` and on an API route |
+| `HDR-001` | ❌ fail | low | no Content-Security-Policy |
+| `MTH-002` | ❌ fail | info (confidence 0.4) | `OPTIONS /` advertises `PUT, PATCH, DELETE`; advertised only, not tested |
+| `HDR-005` | ❌ fail | info | no Referrer-Policy |
+| `HDR-003/004/006/007`, `API-CTYPE`, `API-FIELDS` | ✅ pass | info | nosniff, `X-Frame-Options: SAMEORIGIN`, Permissions-Policy present, no version disclosure; JSON served as JSON; no sensitive-looking field names in the inspected anonymous responses (confidence 0.5) |
+| `HDR-002`, `CKE-000`, `TLS-000` | ➖ not applicable | info | HSTS and TLS do not exist on a plain-HTTP target; no cookies are set, so there are no flags to judge |
+| `API-RATE` | ❔ inconclusive | info | rate limiting cannot be proven without flooding the target, which CatScan never does |
 
 **Manual verification** (evidence in `evidence/`):
 
@@ -252,7 +256,7 @@ check; `diff-scan1-scan3.json`, `diff-scan3-scan4.json` and `diff-scan4-scan5.js
 `catscan diff` and show exactly which findings each step added. `evidence/report.html` and
 `evidence/report-scan6.html` are HTML reports.
 
-## Tests
+## ✅ Tests
 
 ```
 python -m pytest -q
@@ -268,7 +272,7 @@ modules add tests for: refused look-alike and userinfo hosts, the passive profil
 data routes, request pacing, the web interface's token / Host / Origin checks, and the AI module
 sending nothing without `--send` and never putting the key into a request body or an error message.
 
-## Project layout
+## 🗂️ Project layout
 
 ```
 src/catscan/
@@ -283,7 +287,7 @@ evidence/                scan outputs, manual verification, environment record
 docs/                    technical report
 ```
 
-## Limitations
+## ⚠️ Limitations
 
 * Looks at HTTP configuration only; it does not crawl, authenticate or test for injection flaws.
 * Header checks use the response of `GET /` only; other pages may be configured differently.
@@ -306,7 +310,7 @@ docs/                    technical report
 * Severity ratings follow documented heuristics (for example the session-cookie name heuristic)
   and are not a substitute for a manual assessment.
 
-## Sources, third-party code and AI assistance
+## 📚 Sources, third-party code and AI assistance
 
 * Libraries: [httpx](https://www.python-httpx.org/), [Jinja2](https://jinja.palletsprojects.com/),
   [Rich](https://github.com/Textualize/rich) (runtime); pytest, ruff and
@@ -318,6 +322,6 @@ docs/                    technical report
   the project decisions. See [CONTRIBUTORS.md](CONTRIBUTORS.md). The optional `analyze --send`
   feature calls the Anthropic API only when the user passes `--send` and provides their own key.
 
-## License
+## 📄 License
 
 MIT — see `LICENSE`.
