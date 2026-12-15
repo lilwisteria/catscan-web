@@ -2,11 +2,6 @@
 
 <p align="center"><img src="docs/banner.jpg" alt="CatScan: scope-limited web security configuration scanner" width="900"></p>
 
-```
- /\_/\   CatScan
-( o.o )  Scope-limited web security configuration scanner
- > ^ <   Built for the Operation Phantom challenge (Season 01, Challenge 001)
-```
 
 ![Python](https://img.shields.io/badge/python-3.9%2B-blue) ![License](https://img.shields.io/badge/license-MIT-green) ![Tests](https://img.shields.io/badge/tests-261%20passing-brightgreen) ![Scope](https://img.shields.io/badge/scope-loopback%20only-orange) ![Requests](https://img.shields.io/badge/methods-GET%20%7C%20HEAD%20%7C%20OPTIONS-lightgrey)
 
