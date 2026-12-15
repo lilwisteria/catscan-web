@@ -1,0 +1,6 @@
+﻿Offline run (2026-12-15, approx. 13:30 local time)
+Wi-Fi switched off before the run. Test-Connection 8.8.8.8 failed (no route to the internet).
+Command: python -m catscan scan http://127.0.0.1:3000 --json evidence/scan-offline.json
+Result: 22 findings, 34 requests, 6 pass / 12 fail / 4 inconclusive.
+Compared with scan5.json: no new, resolved or changed findings.
+Conclusion: the tool works against the local target without any external network access.
