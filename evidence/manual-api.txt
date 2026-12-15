@@ -1,0 +1,8 @@
+﻿Manual verification of API findings, 2026-12-15 (status and content type only, bodies not stored)
+GET /rest/admin/application-configuration -> 200 application/json; charset=utf-8
+GET /rest/admin/application-version -> 200 application/json; charset=utf-8
+GET /api/Users -> 401 text/html; charset=utf-8
+GET /api/Products -> 200 application/json; charset=utf-8
+GET /rest/catscan-probe-404 (first matching lines, trimmed):
+HTTP/1.1 500 Internal Server Error
+<ul id="stacktrace"><li> &nbsp; &nbsp;at /juice-shop/build/routes/angular.js:18:18</li><li> &nbsp; &nbsp;at /juice-shop/build/lib/utils.js:275:26</li>

@@ -16,9 +16,14 @@ submission. Contributions by other people are listed explicitly; nothing is cred
 | `src/catscan/checks/exposure.py` | exposed-path check with soft-404 baseline |
 | `src/catscan/checks/errors.py` | error-page information leak check (stack traces, server paths) |
 | `src/catscan/checks/methods.py` | HTTP method exposure check (read-only `OPTIONS`) |
+| `src/catscan/checks/tls.py` | TLS configuration check (certificate, protocol versions, cipher) |
+| `src/catscan/checks/api.py` | API security checks (anonymous access, field names, error leaks, CORS, OpenAPI coverage) |
+| `src/catscan/core/session.py`, `core/scope.py` | explicit remote allow-list (`--allow-host`), passive profile, request pacing |
+| `src/catscan/analysis/ai_assist.py` | optional AI-assisted explanation of a report (off by default) |
+| `src/catscan/webui.py` | local web interface (`catscan ui`) |
 | `src/catscan/reporting/` | JSON and HTML report generators, `diff` comparison of two scans |
 | `src/catscan/cli.py` | command line interface |
-| `tests/` | pytest suite with synthetic HTTP responses (113 tests) |
+| `tests/` | pytest suite with synthetic HTTP responses and local test servers (258 tests) |
 | `evidence/` | scan outputs, manual verification with `curl`, environment and isolation records |
 | `docs/` | technical report (PDF) |
 | Lab setup | isolated OWASP Juice Shop 20.5.0 bound to `127.0.0.1:3000` |
@@ -51,7 +56,7 @@ the file:
 Claude (Anthropic) was used as an assistant for:
 
 * discussing the challenge requirements and the architecture,
-* drafting the Python modules and the pytest suite,
+* drafting the Python modules and the pytest suite (including the TLS, API, web interface and AI-analysis modules),
 * explaining errors and proposing fixes during development,
 * drafting the technical report and the demo notes.
 

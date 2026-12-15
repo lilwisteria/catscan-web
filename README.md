@@ -8,11 +8,12 @@
 
 CatScan is a small Python tool that inspects the HTTP security configuration of **one local lab
 target** and reports what it observed, with evidence, a confidence level and a remediation hint.
-It is deliberately *not* an exploitation tool: it sends a handful of read-only requests (`GET`, plus one `OPTIONS`) and
-never tries passwords, payloads or brute force, and never sends a state-changing HTTP method.
+It is deliberately *not* an exploitation tool: it sends a small number of read-only requests (`GET`, `HEAD`,
+`OPTIONS`) and never tries passwords, payloads or brute force, and never sends a state-changing HTTP method.
 
-> **Use only against targets you own and run yourself.** CatScan refuses every address except
-> loopback IP literals on an allowed port (default `3000`). See [Scope guard](#scope-guard).
+> **Use only against targets you own and run yourself, or a host you have explicit permission to test.**
+> CatScan refuses every address except loopback IP literals on an allowed port (default `3000`) and
+> the single exact hostname you authorise with `--allow-host`. See [Design decisions](#design-decisions-what-makes-it-more-than-a-wrapper).
 
 ## What it checks
 
@@ -24,6 +25,8 @@ never tries passwords, payloads or brute force, and never sends a state-changing
 | `EXP-*` | `checks/exposure.py` | 9 fixed, well-known sensitive paths (`/.git/HEAD`, `/.env`, directory listing, `/metrics`, API docs, …) |
 | `ERR-001` | `checks/errors.py` | one request to a malformed path (`/%`) to provoke an error page, then a look for stack-trace and server-path patterns (content is never stored) |
 | `MTH-001/002` | `checks/methods.py` | one `OPTIONS /` request; reports advertised `TRACE` (medium) and advertised `PUT`/`DELETE`/`PATCH` (info, low confidence: *advertised is not proven exploitable*) |
+| `TLS-*` | `checks/tls.py` | for `https://` targets: certificate (expired, self-signed, untrusted, wrong name, expiring soon), negotiated protocol version, TLS 1.3 support, whether TLS 1.0/1.1 are still accepted, weak cipher suites. A plain-HTTP target is reported as *not evaluable*, never as passed |
+| `API-*` | `checks/api.py` | API surface discovery, anonymous access to a fixed list of sensitive-looking routes (`GET` only; a 200 JSON answer counts only if a catch-all baseline rules out false positives), sensitive-looking **field names** in anonymous JSON (names only, never values), JSON served with a non-JSON content type, stack traces on unknown API routes, CORS on an API route, rate-limit signals (absence is *not evaluable*, never a fail), and authentication coverage of an exposed OpenAPI file |
 
 Each observation becomes a **finding** with: check id, timestamp, status (`pass` / `fail` /
 `inconclusive`), severity, confidence (0–1), evidence summary, risk rationale and remediation.
@@ -58,6 +61,26 @@ Each observation becomes a **finding** with: check id, timestamp, status (`pass`
   line endings normalised, so a Windows checkout (CRLF) still verifies; the manifest is treated as
   untrusted input (absolute paths and `..` are rejected). A manifest detects later changes but
   cannot prove who produced the evidence, so the Git history remains the second witness.
+* **Explicit remote allow-list and a passive profile.** `--allow-host HOST` authorises exactly one
+  hostname: no wildcards, no IP addresses, `https` and port 443 only, every redirect hop
+  re-validated. For such a host CatScan switches to a *passive profile*: a smaller request budget
+  (default 40, at most 60), at least 0.5 s between requests, and the API checks that would request
+  data routes (users, admin configuration) are **skipped** and reported as *not evaluable*. The
+  default behaviour (loopback only) is unchanged without the flag, and tests assert that no
+  request leaves for a host that was not authorised.
+* **Checks that cannot prove something say so.** `API-RATE` cannot prove a missing rate limit
+  without flooding the target, which CatScan never does, so absence is `inconclusive`. `TLS-LEGACY`
+  is `inconclusive` when *this computer's* OpenSSL cannot even attempt TLS 1.0/1.1, because that
+  says nothing about the server.
+* **Optional AI-assisted explanation, never part of the verdict.** `catscan analyze` turns a JSON
+  report into a plain-language summary and fix order. By default it only writes a prompt file and
+  sends nothing. With `--send` and an `ANTHROPIC_API_KEY` it asks the AI service, sharing only
+  id, title, status, severity, confidence, evidence and remediation (scrubbed of e-mail
+  addresses and long tokens). The result is labelled AI-generated and advisory; statuses and
+  severities are never changed by it.
+* **Local web interface.** `catscan ui` serves a small page on `127.0.0.1` that runs the same scan
+  through the same scope policy. It needs a per-run token, checks the `Host` and `Origin` headers
+  (DNS rebinding / CSRF), caps request sizes and escapes everything it prints.
 * **Robust engine.** Checks are plug-ins discovered automatically; a crashing check is reported
   as `inconclusive` (without leaking the exception message) instead of aborting the scan;
   identical findings are de-duplicated; identical requests are cached so they cost no budget.
@@ -72,14 +95,17 @@ Requires Python 3.9+ (developed and tested with Python 3.14.7).
 # Windows PowerShell
 python -m venv .venv
 .venv\Scripts\Activate.ps1
-pip install -e . pytest
+pip install -e . pytest cryptography
 ```
 
 ```bash
 # Linux / macOS
 python3 -m venv .venv && source .venv/bin/activate
-pip install -e . pytest
+pip install -e . pytest cryptography
 ```
+
+(`cryptography` is only used by the tests that start a throw-away TLS server; without it those
+five tests are skipped and everything else still runs.)
 
 ```
 python -m catscan scan http://127.0.0.1:3000 --json evidence/scan.json --html evidence/report.html
@@ -89,11 +115,38 @@ python -m catscan scan http://127.0.0.1:3000 --json evidence/scan.json --html ev
 |---|---|
 | `--json FILE` | write the machine-readable report |
 | `--html FILE` | write the human-readable report (passed / failed / not evaluable in separate sections) |
-| `--max-requests N` | request budget (default 50) |
+| `--max-requests N` | request budget (default 50; 40 for an allowed remote host) |
 | `--timeout S` | seconds per request (default 5) |
+| `--delay S` | seconds between requests (an allowed remote host always gets at least 0.5) |
 | `--allow-port P` | additionally allow port `P` (repeatable; default only `3000`) |
+| `--allow-host HOST` | authorise **one** exact remote hostname (https, port 443, passive profile) |
 
-Exit code `0` = scan completed, `2` = target refused as out of scope.
+Exit code `0` = scan completed, `2` = target refused as out of scope (or invalid `--allow-host`).
+
+**Scanning the challenge's named target.** The Operation Phantom guide names
+`https://challenge.phantom-lab.org` as the educational target. CatScan refuses it unless you opt in
+explicitly, and then scans it with the passive profile only:
+
+```
+python -m catscan scan https://challenge.phantom-lab.org --allow-host challenge.phantom-lab.org --json evidence/remote-scan.json
+```
+
+Use this only because the challenge guide names that host as its test environment; never for any
+other system.
+
+**Web interface** (loopback only; prints a URL with a one-time token):
+
+```
+python -m catscan ui
+```
+
+**AI-assisted explanation** (optional):
+
+```
+python -m catscan analyze evidence/scan5.json --lang tr          # writes a prompt file, sends nothing
+$env:ANTHROPIC_API_KEY = "<your key>"                            # PowerShell; never write the key into a file
+python -m catscan analyze evidence/scan5.json --lang tr --send   # sends the scrubbed findings, writes a .md
+```
 
 Compare two scans (works offline, no network access at all):
 
@@ -134,23 +187,27 @@ docker port juice          # must print 127.0.0.1:3000, never 0.0.0.0
 
 The raw environment record is in [`evidence/environment.txt`](evidence/environment.txt).
 
-## Results on Juice Shop 20.5.0 (latest scan of 2026-12-12)
+## Results on Juice Shop 20.5.0 (scan5 of 2026-12-15, CatScan 0.2.0)
 
-14 findings from 15 requests: **4 passed, 8 failed, 2 not evaluable**.
+22 findings from 34 requests: **6 passed, 12 failed, 4 not evaluable**. Compared with the previous
+scan (`evidence/diff-scan4-scan5.json`) there are four new failures, all from the new API checks,
+and nothing resolved or turned not evaluable.
 
 | Finding | Status | Severity | Note |
 |---|---|---|---|
 | `EXP-DIRLIST` `/ftp/` | fail | medium | directory listing enabled |
 | `ERR-001` | fail | medium | HTTP 400 error page contains a JavaScript stack trace and `node_modules` paths |
+| `API-ERROR` | fail | medium | an unknown `/rest/...` route returns HTTP 500 with a stack trace |
+| `API-AUTH-CONFIG` | fail | medium | `/rest/admin/application-configuration` answers HTTP 200 JSON without credentials (body not stored) |
+| `API-AUTH-VERSION` | fail | low | `/rest/admin/application-version` answers HTTP 200 JSON without credentials |
 | `EXP-METRICS` `/metrics` | fail | low | Prometheus metrics readable |
 | `EXP-APIDOCS` `/api-docs` | fail | low | Swagger UI reachable (after an in-scope redirect) |
-| `COR-001` | fail | low | `Access-Control-Allow-Origin: *` |
+| `COR-001`, `API-CORS-001` | fail | low | `Access-Control-Allow-Origin: *` on `/` and on an API route |
 | `HDR-001` | fail | low | no Content-Security-Policy |
 | `MTH-002` | fail | info (confidence 0.4) | `OPTIONS /` advertises `PUT, PATCH, DELETE`; advertised only, not tested |
 | `HDR-005` | fail | info | no Referrer-Policy |
-| `HDR-003/004/006/007` | pass | info | nosniff, `X-Frame-Options: SAMEORIGIN`, Permissions-Policy present, no version disclosure |
-| `HDR-002` | inconclusive | info | HSTS cannot be judged over plain HTTP |
-| `CKE-000` | inconclusive | info | the page sets no cookies |
+| `HDR-003/004/006/007`, `API-CTYPE`, `API-FIELDS` | pass | info | nosniff, `X-Frame-Options: SAMEORIGIN`, Permissions-Policy present, no version disclosure; JSON served as JSON; no sensitive-looking field names in the inspected anonymous responses (confidence 0.5) |
+| `HDR-002`, `CKE-000`, `API-RATE`, `TLS-000` | inconclusive | info | HSTS cannot be judged over plain HTTP; no cookies set; rate limiting cannot be proven without flooding; the target is plain HTTP so there is no TLS to evaluate |
 
 **Manual verification** (evidence in `evidence/`):
 
@@ -163,6 +220,10 @@ The raw environment record is in [`evidence/environment.txt`](evidence/environme
 * `ERR-001` and `MTH-002` were confirmed against the raw responses (`manual-errorpage.txt`): the
   error page lists Express stack frames, and `OPTIONS /` returns
   `Access-Control-Allow-Methods: GET,HEAD,PUT,PATCH,POST,DELETE`.
+* The API findings were confirmed with `curl` (`manual-api.txt`, status codes and content types only,
+  no bodies): the two `/rest/admin/...` routes answer `200 application/json` without credentials,
+  `/api/Users` answers `401` (protected, so correctly *not* reported), and an unknown
+  `/rest/...` route answers `500` with a stack-trace list.
 
 **Evidence integrity:** `python -m catscan verify` checks every file in `evidence/` against
 `evidence/SHA256SUMS.txt`.
@@ -172,9 +233,10 @@ refuses connections on the machine's own LAN address, and does not load from two
 (a phone and a second computer on the same Wi-Fi subnet). No virtual machine was used; the main evidence is that the
 Docker port is bound to `127.0.0.1` only, since a firewall could also block other devices.
 
-**Development history.** `evidence/scan1.json` → `scan4.json` are the outputs after each new
-check; `diff-scan1-scan3.json` and `diff-scan3-scan4.json` were produced by `catscan diff`
-and show exactly which findings each step added. `evidence/report.html` is the HTML report.
+**Development history.** `evidence/scan1.json` → `scan5.json` are the outputs after each new
+check; `diff-scan1-scan3.json`, `diff-scan3-scan4.json` and `diff-scan4-scan5.json` were produced by
+`catscan diff` and show exactly which findings each step added. `evidence/report.html` and
+`evidence/report-scan5.html` are HTML reports.
 
 ## Tests
 
@@ -182,19 +244,25 @@ and show exactly which findings each step added. `evidence/report.html` is the H
 python -m pytest -q
 ```
 
-129 tests (at the time of writing), all using synthetic HTTP responses (`httpx.MockTransport`)
-except one small suite that talks to a real local keep-alive server. They cover positive and
-negative cases for every check, timeouts and connection errors, server errors, repeated
+258 tests, almost all using synthetic HTTP responses (`httpx.MockTransport`). Two small suites use
+real local sockets: a keep-alive HTTP server and a throw-away TLS server with a one-off test
+certificate generated at run time (no key material is stored in the repository). They cover
+positive and negative cases for every check, timeouts and connection errors, server errors, repeated
 findings, crashing checks, exhausted request budgets, out-of-scope URLs and redirects, masking of
-sensitive values, soft-404 handling, and HTML-escaping of hostile evidence text.
+sensitive values, soft-404 handling, and HTML-escaping of hostile evidence text. The new
+modules add tests for: refused look-alike and userinfo hosts, the passive profile never requesting
+data routes, request pacing, the web interface's token / Host / Origin checks, and the AI module
+sending nothing without `--send` and never putting the key into a request body or an error message.
 
 ## Project layout
 
 ```
 src/catscan/
   cli.py                 command line interface
-  core/    models.py  scope.py  http.py  engine.py
-  checks/  headers.py  cors.py  cookies.py  exposure.py  errors.py  methods.py
+  webui.py               local web interface (catscan ui)
+  core/    models.py  scope.py  http.py  engine.py  session.py
+  checks/  headers.py  cors.py  cookies.py  exposure.py  errors.py  methods.py  tls.py  api.py
+  analysis/  ai_assist.py     optional AI-assisted explanation (off by default)
   reporting/  json_report.py  html_report.py  diff.py  integrity.py  templates/report.html
 tests/                   pytest suite
 evidence/                scan outputs, manual verification, environment record
@@ -211,20 +279,30 @@ docs/                    technical report
 * The SHA-256 manifest (`evidence/SHA256SUMS.txt`) shows that evidence was not changed afterwards;
   it does not prove who created it.
 * The exposure check uses a short, fixed path list, so absence of findings is not proof of safety.
-* TLS configuration is not analysed (the lab target is plain HTTP); HTTPS-only checks report
-  `inconclusive` on HTTP targets.
+* The lab target (Juice Shop in Docker) is plain HTTP, so the TLS check reports `inconclusive`
+  there; it was exercised against a local TLS server with self-signed, expired and TLS-1.2-only
+  settings. It does not inspect key size or signature algorithm (standard library only).
+* The API checks use a short fixed route list and never log in, so they cannot judge
+  authorisation *between* users (for example access to another user's object). `API-RATE` can only
+  look for rate-limit headers.
+* For an allowed remote host the data-route checks are skipped on purpose, so the result is
+  intentionally thinner than a local-lab scan.
+* The AI explanation can be wrong or incomplete; it is advisory and labelled as such, and the tool
+  never lets it change a result.
 * Severity ratings follow documented heuristics (for example the session-cookie name heuristic)
   and are not a substitute for a manual assessment.
 
 ## Sources, third-party code and AI assistance
 
 * Libraries: [httpx](https://www.python-httpx.org/), [Jinja2](https://jinja.palletsprojects.com/),
-  [Rich](https://github.com/Textualize/rich) (runtime); pytest and ruff (development).
+  [Rich](https://github.com/Textualize/rich) (runtime); pytest, ruff and
+  [cryptography](https://cryptography.io/) (development and tests only).
 * Target: [OWASP Juice Shop](https://github.com/juice-shop/juice-shop) (MIT), used only as a
   local, isolated training target.
 * AI assistance: the design, code and tests were developed with the help of Claude (Anthropic).
   The author set up the lab environment, ran every scan, verified the findings by hand and made
-  the project decisions. See [CONTRIBUTORS.md](CONTRIBUTORS.md).
+  the project decisions. See [CONTRIBUTORS.md](CONTRIBUTORS.md). The optional `analyze --send`
+  feature calls the Anthropic API only when the user passes `--send` and provides their own key.
 
 ## License
 

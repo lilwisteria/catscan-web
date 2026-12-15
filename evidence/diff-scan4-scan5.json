@@ -1,0 +1,96 @@
+{
+  "old_target": "http://127.0.0.1:3000",
+  "new_target": "http://127.0.0.1:3000",
+  "same_target": true,
+  "new": [
+    {
+      "check_id": "API-AUTH-CONFIG",
+      "title": "API security: unauthenticated access: /rest/admin/application-configuration",
+      "status": "fail",
+      "severity": "medium",
+      "confidence": 0.8
+    },
+    {
+      "check_id": "API-ERROR",
+      "title": "API security: error responses: stack trace or path",
+      "status": "fail",
+      "severity": "medium",
+      "confidence": 0.85
+    },
+    {
+      "check_id": "API-AUTH-VERSION",
+      "title": "API security: unauthenticated access: /rest/admin/application-version",
+      "status": "fail",
+      "severity": "low",
+      "confidence": 0.8
+    },
+    {
+      "check_id": "API-CORS-001",
+      "title": "API security: CORS: wildcard origin",
+      "status": "fail",
+      "severity": "low",
+      "confidence": 0.8
+    }
+  ],
+  "resolved": [],
+  "changed": [],
+  "unchanged": [
+    {
+      "check_id": "ERR-001",
+      "title": "Error page information leak: stack trace or path",
+      "status": "fail",
+      "severity": "medium",
+      "confidence": 0.85
+    },
+    {
+      "check_id": "EXP-DIRLIST",
+      "title": "Directory listing enabled",
+      "status": "fail",
+      "severity": "medium",
+      "confidence": 0.7
+    },
+    {
+      "check_id": "COR-001",
+      "title": "CORS policy: wildcard origin",
+      "status": "fail",
+      "severity": "low",
+      "confidence": 0.8
+    },
+    {
+      "check_id": "EXP-APIDOCS",
+      "title": "API documentation exposed",
+      "status": "fail",
+      "severity": "low",
+      "confidence": 0.7
+    },
+    {
+      "check_id": "EXP-METRICS",
+      "title": "Metrics endpoint exposed",
+      "status": "fail",
+      "severity": "low",
+      "confidence": 0.7
+    },
+    {
+      "check_id": "HDR-001",
+      "title": "Content-Security-Policy",
+      "status": "fail",
+      "severity": "low",
+      "confidence": 0.9
+    },
+    {
+      "check_id": "HDR-005",
+      "title": "Referrer-Policy",
+      "status": "fail",
+      "severity": "info",
+      "confidence": 0.9
+    },
+    {
+      "check_id": "MTH-002",
+      "title": "HTTP methods: state-changing methods advertised",
+      "status": "fail",
+      "severity": "info",
+      "confidence": 0.4
+    }
+  ],
+  "became_inconclusive": []
+}

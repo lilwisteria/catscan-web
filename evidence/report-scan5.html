@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CatScan report - http://127.0.0.1:3000</title>
+<style>
+  :root { color-scheme: light; }
+  body { font: 15px/1.5 system-ui, "Segoe UI", Arial, sans-serif; color: #1c2430; background: #f5f6f8; margin: 0; }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 20px 48px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 18px; margin: 32px 0 10px; padding-bottom: 6px; border-bottom: 2px solid #d5d9e0; }
+  .meta { color: #55606e; font-size: 13px; margin: 0 0 16px; }
+  .summary { display: flex; gap: 12px; flex-wrap: wrap; margin: 16px 0; }
+  .tile { background: #fff; border: 1px solid #d5d9e0; border-radius: 8px; padding: 10px 16px; min-width: 130px; }
+  .tile b { display: block; font-size: 26px; }
+  .note { background: #fff; border-left: 4px solid #5b7db1; padding: 10px 14px; margin: 14px 0; font-size: 14px; }
+  .finding { background: #fff; border: 1px solid #d5d9e0; border-radius: 8px; padding: 12px 16px; margin: 10px 0; }
+  .finding h3 { font-size: 15px; margin: 0 0 6px; }
+  .id { font: 12px ui-monospace, Consolas, monospace; color: #55606e; margin-right: 6px; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .04em; padding: 1px 8px;
+           border-radius: 10px; border: 1px solid currentColor; margin-left: 6px; vertical-align: 1px; }
+  .sev-critical { color: #8a0b2b; } .sev-high { color: #b3261e; } .sev-medium { color: #9a5b00; }
+  .sev-low { color: #1f5fa8; } .sev-info { color: #55606e; }
+  dl { margin: 6px 0 0; display: grid; grid-template-columns: 110px 1fr; gap: 3px 12px; font-size: 14px; }
+  dt { color: #55606e; } dd { margin: 0; overflow-wrap: anywhere; }
+  code { font: 13px ui-monospace, Consolas, monospace; background: #eef0f4; padding: 1px 4px; border-radius: 4px; }
+  .empty { color: #55606e; font-style: italic; }
+  footer { margin-top: 36px; color: #55606e; font-size: 12px; }
+  @media print { body { background: #fff; } .finding { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>CatScan security configuration report</h1>
+  <p class="meta">
+    Target: <code>http://127.0.0.1:3000</code> &middot; Started: 2026-12-15T08:46:42+00:00 &middot;
+    Finished: 2026-12-15T08:46:43+00:00 &middot; Requests used: 34 &middot;
+    Checks: API, CKE, COR, ERR, EXP, HDR, MTH, TLS
+  </p>
+
+  <div class="summary">
+    <div class="tile"><b>12</b>Failed (weaknesses observed)</div>
+    <div class="tile"><b>4</b>Not evaluable</div>
+    <div class="tile"><b>6</b>Passed</div>
+  </div>
+
+  <div class="note">
+    <strong>How to read this report.</strong> The scan is limited to the target above (scope-restricted, fixed request budget).
+    "Failed" means a weakness was observed with the stated evidence; a missing security header is a hardening gap,
+    not by itself an exploitable vulnerability. "Not evaluable" means the control could not be assessed
+    (for example HSTS over plain HTTP, no cookies set, request failed) and is never counted as passed or failed.
+    Confidence is how sure the tool is about the observation (0&ndash;1). Sensitive values are masked.
+  </div>
+
+
+  <h2>Failed (12)</h2>
+        <section class="finding">
+        <h3><span class="id">API-ERROR</span>API security: error responses: stack trace or path
+          <span class="badge sev-medium">MEDIUM</span></h3>
+        <dl>
+          <dt>Confidence</dt><dd>0.85</dd>
+          <dt>Evidence</dt><dd>error response for an unknown route contains: javascript stack frame, node_modules path (content not stored)</dd>
+          <dt>Why it matters</dt><dd>Internal paths and code frames help an attacker map the API.</dd>
+          <dt>Remediation</dt><dd>Return a generic JSON error in production and log details server-side only.</dd>
+          <dt>Observed at</dt><dd>2026-12-15T08:46:43+00:00</dd>
+        </dl>
+      </section>
+      <section class="finding">
+        <h3><span class="id">ERR-001</span>Error page information leak: stack trace or path
+          <span class="badge sev-medium">MEDIUM</span></h3>
+        <dl>
+          <dt>Confidence</dt><dd>0.85</dd>
+          <dt>Evidence</dt><dd>HTTP 400 error page contains: javascript stack frame, node_modules path (content not stored)</dd>
+          <dt>Why it matters</dt><dd>Internal file paths and code frames help an attacker map the application.</dd>
+          <dt>Remediation</dt><dd>Return a generic error page in production and log details server-side only.</dd>
+          <dt>Observed at</dt><dd>2026-12-15T08:46:43+00:00</dd>
+        </dl>
+      </section>
+      <section class="finding">
+        <h3><span class="id">API-AUTH-CONFIG</span>API security: unauthenticated access: /rest/admin/application-configuration
+          <span class="badge sev-medium">MEDIUM</span></h3>
+        <dl>
+          <dt>Confidence</dt><dd>0.80</dd>
+          <dt>Evidence</dt><dd>GET /rest/admin/application-configuration returned HTTP 200 with a JSON body and no credentials were sent (application configuration; body not stored)</dd>
+          <dt>Why it matters</dt><dd>The route looks like it serves application configuration but answered without authentication. Whether the data itself is sensitive was not inspected.</dd>
+          <dt>Remediation</dt><dd>Require authentication and authorisation on this route.</dd>
+          <dt>Observed at</dt><dd>2026-12-15T08:46:43+00:00</dd>
+        </dl>
+      </section>
+      <section class="finding">
+        <h3><span class="id">EXP-DIRLIST</span>Directory listing enabled
+          <span class="badge sev-medium">MEDIUM</span></h3>
+        <dl>
+          <dt>Confidence</dt><dd>0.70</dd>
+          <dt>Evidence</dt><dd>GET /ftp/ -&gt; HTTP 200 (text/html); body matches directory listing page</dd>
+          <dt>Why it matters</dt><dd>Listings reveal file names (backups, internal documents) and make them easy to fetch.</dd>
+          <dt>Remediation</dt><dd>Disable directory indexing and restrict the folder.</dd>
+          <dt>Observed at</dt><dd>2026-12-15T08:46:43+00:00</dd>
+        </dl>
+      </section>
+      <section class="finding">
+        <h3><span class="id">HDR-001</span>Content-Security-Policy
+          <span class="badge sev-low">LOW</span></h3>
+        <dl>
+          <dt>Confidence</dt><dd>0.90</dd>
+          <dt>Evidence</dt><dd>Content-Security-Policy header absent in GET / response</dd>
+          <dt>Why it matters</dt><dd>CSP limits the impact of XSS; its absence alone is a hardening gap, not an exploitable flaw.</dd>
+          <dt>Remediation</dt><dd>Define a restrictive CSP (e.g. default-src &#39;self&#39;) and avoid &#39;unsafe-inline&#39;/&#39;unsafe-eval&#39;.</dd>
+          <dt>Observed at</dt><dd>2026-12-15T08:46:43+00:00</dd>
+        </dl>
+      </section>
+      <section class="finding">
+        <h3><span class="id">API-AUTH-VERSION</span>API security: unauthenticated access: /rest/admin/application-version
+          <span class="badge sev-low">LOW</span></h3>
+        <dl>
+          <dt>Confidence</dt><dd>0.80</dd>
+          <dt>Evidence</dt><dd>GET /rest/admin/application-version returned HTTP 200 with a JSON body and no credentials were sent (application version; body not stored)</dd>
+          <dt>Why it matters</dt><dd>The route looks like it serves application version but answered without authentication. Whether the data itself is sensitive was not inspected.</dd>
+          <dt>Remediation</dt><dd>Require authentication and authorisation on this route.</dd>
+          <dt>Observed at</dt><dd>2026-12-15T08:46:43+00:00</dd>
+        </dl>
+      </section>
+      <section class="finding">
+        <h3><span class="id">API-CORS-001</span>API security: CORS: wildcard origin
+          <span class="badge sev-low">LOW</span></h3>
+        <dl>
+          <dt>Confidence</dt><dd>0.80</dd>
+          <dt>Evidence</dt><dd>Access-Control-Allow-Origin: *</dd>
+          <dt>Why it matters</dt><dd>Any website can read this response in a browser. Browsers send no cookies to a wildcard policy, so only unauthenticated data is exposed; fine for public resources, questionable for APIs.</dd>
+          <dt>Remediation</dt><dd>Allow only an explicit allow-list of trusted origins; never reflect the Origin header blindly.</dd>
+          <dt>Observed at</dt><dd>2026-12-15T08:46:43+00:00</dd>
+        </dl>
+      </section>
+      <section class="finding">
+        <h3><span class="id">COR-001</span>CORS policy: wildcard origin
+          <span class="badge sev-low">LOW</span></h3>
+        <dl>
+          <dt>Confidence</dt><dd>0.80</dd>
+          <dt>Evidence</dt><dd>Access-Control-Allow-Origin: *</dd>
+          <dt>Why it matters</dt><dd>Any website can read this response in a browser. Browsers send no cookies to a wildcard policy, so only unauthenticated data is exposed; fine for public resources, questionable for APIs.</dd>
+          <dt>Remediation</dt><dd>Allow only an explicit allow-list of trusted origins; never reflect the Origin header blindly.</dd>
+          <dt>Observed at</dt><dd>2026-12-15T08:46:43+00:00</dd>
+        </dl>
+      </section>
+      <section class="finding">
+        <h3><span class="id">EXP-APIDOCS</span>API documentation exposed
+          <span class="badge sev-low">LOW</span></h3>
+        <dl>
+          <dt>Confidence</dt><dd>0.70</dd>
+          <dt>Evidence</dt><dd>GET /api-docs -&gt; HTTP 200 (text/html); body matches Swagger/OpenAPI content</dd>
+          <dt>Why it matters</dt><dd>API documentation maps the attack surface for an attacker.</dd>
+          <dt>Remediation</dt><dd>Serve API docs only in non-production or behind authentication.</dd>
+          <dt>Observed at</dt><dd>2026-12-15T08:46:43+00:00</dd>
+        </dl>
+      </section>
+      <section class="finding">
+        <h3><span class="id">EXP-METRICS</span>Metrics endpoint exposed
+          <span class="badge sev-low">LOW</span></h3>
+        <dl>
+          <dt>Confidence</dt><dd>0.70</dd>
+          <dt>Evidence</dt><dd>GET /metrics -&gt; HTTP 200 (text/plain); body matches Prometheus metrics format</dd>
+          <dt>Why it matters</dt><dd>Operational metrics disclose internals (routes, versions, load) to anyone.</dd>
+          <dt>Remediation</dt><dd>Restrict /metrics to the monitoring network or require authentication.</dd>
+          <dt>Observed at</dt><dd>2026-12-15T08:46:43+00:00</dd>
+        </dl>
+      </section>
+      <section class="finding">
+        <h3><span class="id">HDR-005</span>Referrer-Policy
+          <span class="badge sev-info">INFO</span></h3>
+        <dl>
+          <dt>Confidence</dt><dd>0.90</dd>
+          <dt>Evidence</dt><dd>Referrer-Policy header absent</dd>
+          <dt>Why it matters</dt><dd>Browsers fall back to their default policy; minor privacy hardening gap.</dd>
+          <dt>Remediation</dt><dd>Send &#39;Referrer-Policy: strict-origin-when-cross-origin&#39; or stricter.</dd>
+          <dt>Observed at</dt><dd>2026-12-15T08:46:43+00:00</dd>
+        </dl>
+      </section>
+      <section class="finding">
+        <h3><span class="id">MTH-002</span>HTTP methods: state-changing methods advertised
+          <span class="badge sev-info">INFO</span></h3>
+        <dl>
+          <dt>Confidence</dt><dd>0.40</dd>
+          <dt>Evidence</dt><dd>OPTIONS / advertises PUT, DELETE, PATCH (advertised only, not tested)</dd>
+          <dt>Why it matters</dt><dd>An advertised method does not prove it is usable without authorisation; CatScan does not send write methods, so this needs manual review.</dd>
+          <dt>Remediation</dt><dd>Make sure every state-changing route requires authentication and authorisation.</dd>
+          <dt>Observed at</dt><dd>2026-12-15T08:46:43+00:00</dd>
+        </dl>
+      </section>
+
+
+  <h2>Not evaluable (4)</h2>
+        <section class="finding">
+        <h3><span class="id">API-RATE</span>API security: rate limiting
+          <span class="badge sev-info">INFO</span></h3>
+        <dl>
+          <dt>Confidence</dt><dd>0.50</dd>
+          <dt>Evidence</dt><dd>no rate-limit headers seen; enforcement itself cannot be tested without sending bursts of requests</dd>
+          <dt>Why it matters</dt><dd>Many servers limit requests without advertising it, and CatScan deliberately never floods a target.</dd>
+          <dt>Remediation</dt><dd>Verify rate limiting manually, especially on authentication routes.</dd>
+          <dt>Observed at</dt><dd>2026-12-15T08:46:43+00:00</dd>
+        </dl>
+      </section>
+      <section class="finding">
+        <h3><span class="id">CKE-000</span>Cookie attributes
+          <span class="badge sev-info">INFO</span></h3>
+        <dl>
+          <dt>Confidence</dt><dd>1.00</dd>
+          <dt>Evidence</dt><dd>GET / sets no cookies, so cookie flags cannot be evaluated</dd>
+          <dt>Why it matters</dt><dd>No cookie was observed, so there is nothing to assess.</dd>
+          <dt>Remediation</dt><dd>Re-run after an action that sets a cookie (for example after login) if cookies matter.</dd>
+          <dt>Observed at</dt><dd>2026-12-15T08:46:43+00:00</dd>
+        </dl>
+      </section>
+      <section class="finding">
+        <h3><span class="id">HDR-002</span>Strict-Transport-Security
+          <span class="badge sev-info">INFO</span></h3>
+        <dl>
+          <dt>Confidence</dt><dd>1.00</dd>
+          <dt>Evidence</dt><dd>Target served over plain HTTP; HSTS is ignored by browsers on HTTP</dd>
+          <dt>Why it matters</dt><dd>HSTS can only be assessed on HTTPS responses.</dd>
+          <dt>Remediation</dt><dd>Serve the site over HTTPS and send Strict-Transport-Security with max-age&gt;=15552000.</dd>
+          <dt>Observed at</dt><dd>2026-12-15T08:46:43+00:00</dd>
+        </dl>
+      </section>
+      <section class="finding">
+        <h3><span class="id">TLS-000</span>TLS configuration
+          <span class="badge sev-info">INFO</span></h3>
+        <dl>
+          <dt>Confidence</dt><dd>1.00</dd>
+          <dt>Evidence</dt><dd>target uses plain HTTP, so there is no TLS configuration to evaluate</dd>
+          <dt>Why it matters</dt><dd>The TLS setup could not be assessed from this result, so nothing is concluded.</dd>
+          <dt>Remediation</dt><dd>Re-run against an https:// target that is reachable from this machine.</dd>
+          <dt>Observed at</dt><dd>2026-12-15T08:46:43+00:00</dd>
+        </dl>
+      </section>
+
+
+  <h2>Passed (6)</h2>
+        <section class="finding">
+        <h3><span class="id">API-CTYPE</span>API security: JSON content type
+          <span class="badge sev-info">INFO</span></h3>
+        <dl>
+          <dt>Confidence</dt><dd>0.85</dd>
+          <dt>Evidence</dt><dd>2 JSON response(s) declare a JSON content type</dd>
+          <dt>Why it matters</dt><dd>Responses are labelled correctly, so browsers do not guess.</dd>
+          <dt>Remediation</dt><dd>Keep it that way.</dd>
+          <dt>Observed at</dt><dd>2026-12-15T08:46:43+00:00</dd>
+        </dl>
+      </section>
+      <section class="finding">
+        <h3><span class="id">API-FIELDS</span>API security: sensitive field names
+          <span class="badge sev-info">INFO</span></h3>
+        <dl>
+          <dt>Confidence</dt><dd>0.50</dd>
+          <dt>Evidence</dt><dd>no sensitive-looking field names in the inspected anonymous JSON responses</dd>
+          <dt>Why it matters</dt><dd>Only the first part of each response is inspected, so this is not exhaustive.</dd>
+          <dt>Remediation</dt><dd>Review response schemas for fields that should never leave the server.</dd>
+          <dt>Observed at</dt><dd>2026-12-15T08:46:43+00:00</dd>
+        </dl>
+      </section>
+      <section class="finding">
+        <h3><span class="id">HDR-003</span>X-Content-Type-Options
+          <span class="badge sev-info">INFO</span></h3>
+        <dl>
+          <dt>Confidence</dt><dd>0.95</dd>
+          <dt>Evidence</dt><dd>X-Content-Type-Options: nosniff</dd>
+          <dt>Why it matters</dt><dd>MIME sniffing is disabled.</dd>
+          <dt>Remediation</dt><dd>Send &#39;X-Content-Type-Options: nosniff&#39;.</dd>
+          <dt>Observed at</dt><dd>2026-12-15T08:46:43+00:00</dd>
+        </dl>
+      </section>
+      <section class="finding">
+        <h3><span class="id">HDR-004</span>Clickjacking protection
+          <span class="badge sev-info">INFO</span></h3>
+        <dl>
+          <dt>Confidence</dt><dd>0.90</dd>
+          <dt>Evidence</dt><dd>X-Frame-Options: SAMEORIGIN</dd>
+          <dt>Why it matters</dt><dd>Framing by other origins is restricted.</dd>
+          <dt>Remediation</dt><dd>Send &#39;X-Frame-Options: DENY|SAMEORIGIN&#39; or CSP &#39;frame-ancestors&#39;.</dd>
+          <dt>Observed at</dt><dd>2026-12-15T08:46:43+00:00</dd>
+        </dl>
+      </section>
+      <section class="finding">
+        <h3><span class="id">HDR-006</span>Permissions-Policy
+          <span class="badge sev-info">INFO</span></h3>
+        <dl>
+          <dt>Confidence</dt><dd>0.90</dd>
+          <dt>Evidence</dt><dd>Permissions-Policy present</dd>
+          <dt>Why it matters</dt><dd>Browser feature access is restricted.</dd>
+          <dt>Remediation</dt><dd>Send a Permissions-Policy that disables unused browser features.</dd>
+          <dt>Observed at</dt><dd>2026-12-15T08:46:43+00:00</dd>
+        </dl>
+      </section>
+      <section class="finding">
+        <h3><span class="id">HDR-007</span>Technology disclosure headers
+          <span class="badge sev-info">INFO</span></h3>
+        <dl>
+          <dt>Confidence</dt><dd>0.80</dd>
+          <dt>Evidence</dt><dd>No X-Powered-By header and no version number in Server header</dd>
+          <dt>Why it matters</dt><dd>No obvious technology/version disclosure.</dd>
+          <dt>Remediation</dt><dd>Remove X-Powered-By and hide version numbers from the Server header.</dd>
+          <dt>Observed at</dt><dd>2026-12-15T08:46:43+00:00</dd>
+        </dl>
+      </section>
+
+
+  <footer>Generated by CatScan 0.2.0. Educational tool; use only against local lab targets you own.</footer>
+</main>
+</body>
+</html>
