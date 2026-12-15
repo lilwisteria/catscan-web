@@ -3,7 +3,7 @@
 Findings are matched by ``check_id``. A change is reported as:
 
 * ``new``       - FAIL now, and was not FAIL before (absent, PASS or INCONCLUSIVE)
-* ``resolved``  - FAIL before, and is no longer FAIL (PASS, INCONCLUSIVE or absent)
+* ``resolved``  - FAIL before, and is no longer FAIL (PASS or absent)
 * ``changed``   - FAIL in both scans but severity or confidence moved
 * ``unchanged`` - FAIL in both scans, identical severity and confidence
 
@@ -96,7 +96,7 @@ def diff_reports(old: dict[str, Any], new: dict[str, Any]) -> ScanDiff:
         elif o_fail and not n_fail:
             entry = _brief(o)
             entry["now"] = n["status"] if n else "absent"
-            if n is not None and n["status"] == "inconclusive":
+            if n is not None and n["status"] in ("inconclusive", "not_applicable"):
                 result.became_inconclusive.append(entry)
             else:
                 result.resolved.append(entry)

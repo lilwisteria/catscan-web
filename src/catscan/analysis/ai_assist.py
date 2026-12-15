@@ -79,7 +79,7 @@ def build_prompt(prepared: Prepared, lang: str = "en") -> str:
         "scanner that was run against a lab target. Below are the findings as JSON.\n\n"
         "Rules:\n"
         "- Use only the findings given. Do not invent findings, versions, paths or exploit steps.\n"
-        "- Do not change any status, severity or confidence. 'inconclusive' means the control could "
+        "- Do not change any status, severity or confidence. 'not_applicable' means the control does not exist for this target; 'inconclusive' means the control could "
         "not be evaluated; never describe it as passed or failed.\n"
         "- A missing header or a low-confidence finding is a hardening gap, not proof of an exploitable "
         "vulnerability; say so.\n"

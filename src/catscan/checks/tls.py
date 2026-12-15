@@ -1,7 +1,7 @@
 """TLS configuration (requirement R2).
 
 Applies only to ``https://`` targets. A plain-HTTP target (the local Juice Shop) is reported
-as INCONCLUSIVE ("not evaluable"), never as passed.
+as NOT_APPLICABLE (plain HTTP target) or INCONCLUSIVE ("not evaluable"), never as passed.
 
 Method: a handful of TLS handshakes to the target's host and port, nothing is sent after
 the handshake. Every handshake is counted in the request budget and the host is validated by
@@ -171,8 +171,12 @@ class TlsCheck(BaseCheck):
     def run(self, ctx: ScanContext) -> list[Finding]:
         parts = urlsplit(ctx.target)
         if parts.scheme != "https":
-            return [self._inconclusive(
-                "TLS-000", "target uses plain HTTP, so there is no TLS configuration to evaluate", 1.0)]
+            return [make_finding(
+                "TLS-000", self.title, Status.NOT_APPLICABLE, Severity.INFO, 1.0,
+                "target uses plain HTTP, so there is no TLS configuration to evaluate",
+                "TLS applies only to https:// targets. On a loopback-only lab this is expected; "
+                "a deployment reachable over a network would need HTTPS.",
+                "No action for a local lab. For any real deployment serve the site over HTTPS.")]
         ctx.client.policy.validate(ctx.target)
         host, port = parts.hostname or "", parts.port or 443
 

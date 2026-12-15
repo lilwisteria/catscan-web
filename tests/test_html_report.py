@@ -19,6 +19,7 @@ SAMPLE = [
     finding("B-LOW", Status.FAIL, Severity.LOW, 0.9),
     finding("C-HIGH", Status.FAIL, Severity.HIGH, 0.5),
     finding("D-NA", Status.INCONCLUSIVE),
+    finding("E-NOTAPP", Status.NOT_APPLICABLE),
 ]
 
 
@@ -26,9 +27,11 @@ def test_three_sections_with_counts_and_results_in_the_right_one():
     html = render_html(make_report(SAMPLE))
     failed_at = html.index("Failed (2)")
     na_at = html.index("Not evaluable (1)")
+    notapp_at = html.index("Not applicable (1)")
     passed_at = html.index("Passed (1)")
-    assert failed_at < na_at < passed_at
-    assert failed_at < html.index("C-HIGH") < na_at < html.index("D-NA") < passed_at < html.index("A-PASS")
+    assert failed_at < na_at < notapp_at < passed_at
+    assert failed_at < html.index("C-HIGH") < na_at < html.index("D-NA") < notapp_at
+    assert notapp_at < html.index("E-NOTAPP") < passed_at < html.index("A-PASS")
 
 
 def test_failed_findings_are_sorted_worst_first():

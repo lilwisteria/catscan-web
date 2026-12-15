@@ -33,6 +33,7 @@ STATUS_STYLE = {
     Status.PASS: "green",
     Status.FAIL: "red",
     Status.INCONCLUSIVE: "yellow",
+    Status.NOT_APPLICABLE: "cyan",
 }
 
 
@@ -209,6 +210,7 @@ def print_report(report: ScanReport, console: Console) -> None:
     s = report.summary()
     console.print(
         f"pass: {s['pass']}  fail: {s['fail']}  inconclusive: {s['inconclusive']}  "
+        f"not applicable: {s['not_applicable']}  "
         f"requests used: {report.requests_used}"
     )
 

@@ -90,5 +90,5 @@ def test_report_summary_and_dict_shape():
     with make_client(ok_handler) as client:
         report = run_scan("http://127.0.0.1:3000", client, checks=[SecurityHeadersCheck()])
     d = report.to_dict()
-    assert d["summary"] == {"pass": 6, "fail": 0, "inconclusive": 1}
+    assert d["summary"] == {"pass": 6, "fail": 0, "inconclusive": 0, "not_applicable": 1}
     assert d["target"] == "http://127.0.0.1:3000" and len(d["findings"]) == 7

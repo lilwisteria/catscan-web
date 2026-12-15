@@ -16,8 +16,8 @@ def test_hardened_response_passes_everything_assessable():
     f = scan(GOOD_HEADERS)
     for cid in ("HDR-001", "HDR-003", "HDR-004", "HDR-005", "HDR-006", "HDR-007"):
         assert f[cid].status is Status.PASS, cid
-    # HSTS cannot be judged over plain HTTP
-    assert f["HDR-002"].status is Status.INCONCLUSIVE
+    # HSTS does not apply to a plain-HTTP target
+    assert f["HDR-002"].status is Status.NOT_APPLICABLE
 
 
 def test_hsts_on_https_with_long_max_age_passes():

@@ -99,9 +99,10 @@ class SecurityHeadersCheck(BaseCheck):
         title = "Strict-Transport-Security"
         remediation = f"Serve the site over HTTPS and send Strict-Transport-Security with max-age>={HSTS_MIN_MAX_AGE}."
         if urlsplit(res.url).scheme != "https":
-            return _finding("HDR-002", title, Status.INCONCLUSIVE, Severity.INFO, 1.0,
+            return _finding("HDR-002", title, Status.NOT_APPLICABLE, Severity.INFO, 1.0,
                             "Target served over plain HTTP; HSTS is ignored by browsers on HTTP",
-                            "HSTS can only be assessed on HTTPS responses.", remediation)
+                            "HSTS exists only for HTTPS responses, so it does not apply to a plain-HTTP lab target.",
+                            remediation)
         value = res.headers.get("strict-transport-security")
         why = "Without HSTS, a first visit can be downgraded to HTTP by a network attacker."
         if value is None:

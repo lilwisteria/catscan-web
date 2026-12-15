@@ -45,9 +45,9 @@ def test_safe_methods_pass():
     assert f.status is Status.PASS
 
 
-def test_no_allow_info_is_inconclusive():
+def test_no_allow_info_is_not_applicable():
     f = by_id(scan(options(), MethodsCheck()).findings)["MTH-000"]
-    assert f.status is Status.INCONCLUSIVE
+    assert f.status is Status.NOT_APPLICABLE
 
 
 def test_methods_timeout_is_inconclusive():

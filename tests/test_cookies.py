@@ -31,9 +31,9 @@ def test_parser_rejects_garbage():
     assert parse_set_cookie("no-equals-sign; HttpOnly") is None
 
 
-def test_no_cookies_is_inconclusive():
+def test_no_cookies_is_not_applicable():
     findings = scan_cookies([])
-    assert [f.status for f in findings] == [Status.INCONCLUSIVE]
+    assert [f.status for f in findings] == [Status.NOT_APPLICABLE]
 
 
 def test_session_cookie_without_httponly_is_medium_and_value_is_masked():
@@ -48,10 +48,10 @@ def test_ordinary_cookie_without_httponly_is_only_low():
     assert f.status is Status.FAIL and f.severity is Severity.LOW
 
 
-def test_good_cookie_over_http_passes_but_secure_is_inconclusive():
+def test_good_cookie_over_http_passes_but_secure_is_not_applicable():
     f = by_check(scan_cookies(["sid=abcdefghijkl; HttpOnly; SameSite=Lax; Secure"]))
     assert f["CKE-001"].status is Status.PASS
-    assert f["CKE-002"].status is Status.INCONCLUSIVE  # plain HTTP target
+    assert f["CKE-002"].status is Status.NOT_APPLICABLE  # plain HTTP target
     assert f["CKE-003"].status is Status.PASS
 
 

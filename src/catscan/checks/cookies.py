@@ -2,10 +2,10 @@
 
 Design decisions (explained in the technical report):
 * Cookie *values* are never stored: evidence uses ``mask()``.
-* ``Secure`` can only be judged over HTTPS; on plain HTTP it is INCONCLUSIVE.
+* ``Secure`` can only be judged over HTTPS; on plain HTTP it is NOT_APPLICABLE.
 * Cookies whose name looks like a session/auth token (name heuristic) get a higher
   severity when HttpOnly/Secure are missing. The heuristic is stated in the rationale.
-* If the page sets no cookie at all, nothing can be evaluated -> INCONCLUSIVE.
+* If the page sets no cookie at all, nothing can be evaluated -> NOT_APPLICABLE.
 """
 
 from __future__ import annotations
@@ -63,7 +63,7 @@ class CookieCheck(BaseCheck):
     @staticmethod
     def _inconclusive(check_id: str, evidence: str) -> Finding:
         return make_finding(
-            check_id, "Cookie attributes", Status.INCONCLUSIVE, Severity.INFO, 1.0, evidence,
+            check_id, "Cookie attributes", Status.NOT_APPLICABLE, Severity.INFO, 1.0, evidence,
             "No cookie was observed, so there is nothing to assess.",
             "Re-run after an action that sets a cookie (for example after login) if cookies matter.",
         )
@@ -96,8 +96,8 @@ class CookieCheck(BaseCheck):
         title = "Cookie Secure flag"
         remediation = "Serve the site over HTTPS and set the Secure attribute."
         if not https:
-            return make_finding("CKE-002", title, Status.INCONCLUSIVE, Severity.INFO, 1.0,
-                                f"{cls._label(c)}: response came over plain HTTP; Secure cannot be judged",
+            return make_finding("CKE-002", title, Status.NOT_APPLICABLE, Severity.INFO, 1.0,
+                                f"{cls._label(c)}: response came over plain HTTP; Secure does not apply",
                                 "The Secure flag only matters for HTTPS responses.", remediation)
         if "secure" in c.attrs:
             return make_finding("CKE-002", title, Status.PASS, Severity.INFO, 0.95,

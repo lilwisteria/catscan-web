@@ -70,3 +70,17 @@ def test_remote_target_without_allow_host_is_refused(monkeypatch):
 
 def test_ui_refuses_a_busy_or_invalid_setup(monkeypatch):
     assert cli.main(["ui", "--allow-host", "*.org"]) == 3
+
+
+def test_summary_line_counts_not_applicable():
+    from rich.console import Console
+
+    from catscan.cli import print_report
+    from catscan.core.engine import ScanReport
+    from catscan.core.models import Finding, Severity, Status
+
+    report = ScanReport("http://127.0.0.1:3000", "s", "f", 1, ["TLS"], [
+        Finding("TLS-000", "TLS", Status.NOT_APPLICABLE, Severity.INFO, 1.0, "plain HTTP", "w", "r")])
+    console = Console(record=True, width=200)
+    print_report(report, console)
+    assert "not applicable: 1" in console.export_text()

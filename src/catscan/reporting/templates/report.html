@@ -42,14 +42,17 @@
   <div class="summary">
     <div class="tile"><b>{{ failed | length }}</b>Failed (weaknesses observed)</div>
     <div class="tile"><b>{{ inconclusive | length }}</b>Not evaluable</div>
+    <div class="tile"><b>{{ not_applicable | length }}</b>Not applicable</div>
     <div class="tile"><b>{{ passed | length }}</b>Passed</div>
   </div>
 
   <div class="note">
     <strong>How to read this report.</strong> The scan is limited to the target above (scope-restricted, fixed request budget).
     "Failed" means a weakness was observed with the stated evidence; a missing security header is a hardening gap,
-    not by itself an exploitable vulnerability. "Not evaluable" means the control could not be assessed
-    (for example HSTS over plain HTTP, no cookies set, request failed) and is never counted as passed or failed.
+    not by itself an exploitable vulnerability. "Not evaluable" means the control applies but could not be assessed
+    (for example the request failed or rate limiting cannot be proven). "Not applicable" means the control does not
+    exist for this target (for example HSTS or TLS on a plain-HTTP lab, no cookies set). Neither is ever counted
+    as passed or failed.
     Confidence is how sure the tool is about the observation (0&ndash;1). Sensitive values are masked.
   </div>
 
@@ -77,6 +80,9 @@
 
   <h2>Not evaluable ({{ inconclusive | length }})</h2>
   {{ render(inconclusive, "Every executed check could be evaluated.") }}
+
+  <h2>Not applicable ({{ not_applicable | length }})</h2>
+  {{ render(not_applicable, "Every executed check applied to this target.") }}
 
   <h2>Passed ({{ passed | length }})</h2>
   {{ render(passed, "No check passed.") }}

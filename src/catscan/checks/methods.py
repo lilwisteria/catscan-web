@@ -7,7 +7,7 @@ sends TRACE, PUT, DELETE or any other state-changing method.
 * PUT/DELETE/PATCH advertised      -> FAIL, INFO, low confidence: an advertised method is
                                       *not* proof that it works without authorisation
 * nothing risky advertised         -> PASS
-* no ``Allow`` information at all  -> INCONCLUSIVE
+* no ``Allow`` information at all  -> NOT_APPLICABLE
 """
 
 from __future__ import annotations
@@ -40,9 +40,9 @@ class MethodsCheck(BaseCheck):
         methods = advertised_methods(res.headers)
         if not methods:
             return [make_finding(
-                "MTH-000", self.title, Status.INCONCLUSIVE, Severity.INFO, 0.6,
+                "MTH-000", self.title, Status.NOT_APPLICABLE, Severity.INFO, 0.6,
                 f"OPTIONS / returned HTTP {res.status_code} without Allow information",
-                "The server does not advertise its methods, so nothing can be concluded.",
+                "The server does not advertise its methods, so there is nothing to assess.",
                 "No action needed; this is common and not a weakness by itself.")]
 
         out: list[Finding] = []

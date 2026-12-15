@@ -47,11 +47,17 @@ def run(fn, target=HTTPS_TARGET, budget=50):
         return run_scan(target, client, checks=[TlsCheck(handshake=fn)])
 
 
-def test_plain_http_target_is_not_evaluable():
+def test_plain_http_target_is_not_applicable():
     report = run(script(), target="http://127.0.0.1:3000")
     f = by_id(report.findings)["TLS-000"]
-    assert f.status is Status.INCONCLUSIVE and "plain HTTP" in f.evidence
+    assert f.status is Status.NOT_APPLICABLE and "plain HTTP" in f.evidence
     assert len(report.findings) == 1
+
+
+def test_unreachable_https_target_is_never_not_applicable():
+    """A DNS/connection failure says nothing about TLS, so it must not be hidden as 'not applicable'."""
+    report = run(script(main=Handshake(False, error="connection", detail="gaierror")))
+    assert by_id(report.findings)["TLS-000"].status is Status.INCONCLUSIVE
 
 
 def test_modern_server_passes_everything():

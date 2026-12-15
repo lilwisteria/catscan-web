@@ -1,7 +1,7 @@
 """Self-contained HTML report (requirement R5).
 
 Design decisions:
-* Passed / failed / not-evaluable results are shown in separate sections.
+* Passed / failed / not-evaluable / not-applicable results are shown in separate sections.
 * Failed findings are sorted by severity, then confidence, so the most important come first.
 * Jinja2 autoescaping is ON: evidence comes from the target's responses and must never be
   able to inject markup or script into the report (covered by a test).
@@ -45,6 +45,7 @@ def render_html(report: ScanReport) -> str:
         report=report,
         failed=_worst_first(by_status[Status.FAIL]),
         inconclusive=sorted(by_status[Status.INCONCLUSIVE], key=lambda f: f.check_id),
+        not_applicable=sorted(by_status[Status.NOT_APPLICABLE], key=lambda f: f.check_id),
         passed=sorted(by_status[Status.PASS], key=lambda f: f.check_id),
         version=__version__,
     )

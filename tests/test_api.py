@@ -41,10 +41,10 @@ def api_scan(routes, *, default=(404, HTML, "<html>Not found</html>"), log=None,
         return run_scan(target, client, checks=[ApiCheck()])
 
 
-def test_no_api_surface_is_inconclusive():
+def test_no_api_surface_is_not_applicable():
     report = api_scan({})
     assert [f.check_id for f in report.findings] == ["API-000"]
-    assert report.findings[0].status is Status.INCONCLUSIVE
+    assert report.findings[0].status is Status.NOT_APPLICABLE
 
 
 def test_single_page_app_fallback_is_not_an_api():
@@ -67,9 +67,9 @@ def test_protected_routes_pass():
     assert f["API-AUTH"].status is Status.PASS
 
 
-def test_routes_that_do_not_exist_are_inconclusive_not_pass():
+def test_routes_that_do_not_exist_are_not_applicable_not_pass():
     f = by_id(api_scan({"/api/Products": (200, JSON, "[]")}).findings)
-    assert f["API-AUTH-000"].status is Status.INCONCLUSIVE
+    assert f["API-AUTH-000"].status is Status.NOT_APPLICABLE
 
 
 def test_catch_all_json_answers_do_not_cause_false_positives():

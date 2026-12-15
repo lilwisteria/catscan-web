@@ -4,7 +4,7 @@ CatScan only *reads*: GET requests, never a state-changing method, never request
 never a login attempt. The checks look at how the API is configured, not at what it contains.
 
 Steps and findings
-* Discovery - a few well-known API roots. If nothing answers like an API, one INCONCLUSIVE
+* Discovery - a few well-known API roots. If nothing answers like an API, one NOT_APPLICABLE
   finding (``API-000``) is reported and the rest is skipped.
 * ``API-AUTH-*``  *unauthenticated access*: a short, fixed list of sensitive-looking routes
   (users, admin configuration, ...). 401/403 = protected; 200 with a JSON body = FAIL.
@@ -135,7 +135,7 @@ class ApiCheck(BaseCheck):
                  if looks_like_json(r) or (r.ok and r.status_code in (401, 403))]
         if not found and spec is None:
             return [make_finding(
-                "API-000", self.title, Status.INCONCLUSIVE, Severity.INFO, 0.7,
+                "API-000", self.title, Status.NOT_APPLICABLE, Severity.INFO, 0.7,
                 "no API root answered like an API (JSON or 401/403) on the probed paths",
                 "Without a detected API surface the API checks have nothing to evaluate.",
                 "Run the scan again with a target that exposes an API, or add its root path.")]
@@ -201,7 +201,7 @@ class ApiCheck(BaseCheck):
                     "Keep authentication enforced on every non-public route."))
             else:
                 findings.append(make_finding(
-                    "API-AUTH-000", title, Status.INCONCLUSIVE, Severity.INFO, 0.6,
+                    "API-AUTH-000", title, Status.NOT_APPLICABLE, Severity.INFO, 0.6,
                     f"none of the {len(SENSITIVE_ROUTES)} probed routes exists on this target",
                     "Nothing to evaluate: the fixed route list did not match this application.",
                     "Test the application's own sensitive routes manually."))
@@ -234,7 +234,7 @@ class ApiCheck(BaseCheck):
                 "Only the first part of each response is inspected, so this is not exhaustive.",
                 "Review response schemas for fields that should never leave the server.")]
         return [make_finding(
-            "API-FIELDS", title, Status.INCONCLUSIVE, Severity.INFO, 0.6,
+            "API-FIELDS", title, Status.NOT_APPLICABLE, Severity.INFO, 0.6,
             "no anonymous JSON response was available to inspect",
             "Without a response body there is nothing to inspect.", "No action needed.")]
 

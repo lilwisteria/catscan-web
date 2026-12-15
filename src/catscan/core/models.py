@@ -2,7 +2,9 @@
 
 Design decisions:
 * Every check produces a ``Finding`` with an explicit ``Status`` so that passed,
-  failed and *not evaluable* checks can be reported separately (R5).
+  failed, *not evaluable* and *not applicable* checks can be reported separately (R5).
+  NOT_APPLICABLE = the control does not exist for this target (informational line only);
+  INCONCLUSIVE = the control applies but could not be judged (never hidden as "not applicable").
 * ``severity`` is only meaningful when ``status == FAIL``; other statuses use INFO.
 * Sensitive values (cookies, tokens) must never be stored raw: use ``mask()``.
 """
@@ -26,7 +28,8 @@ class Severity(str, Enum):
 class Status(str, Enum):
     PASS = "pass"  # control is satisfied
     FAIL = "fail"  # weakness observed
-    INCONCLUSIVE = "inconclusive"  # could not be evaluated (timeout, plain HTTP for HSTS, ...)
+    INCONCLUSIVE = "inconclusive"  # applies, but could not be evaluated (timeout, request failed, ...)
+    NOT_APPLICABLE = "not_applicable"  # does not apply to this target (no TLS on plain HTTP, no cookies, ...)
 
 
 def utc_now() -> str:

@@ -38,6 +38,11 @@ def test_fail_to_inconclusive_is_not_called_a_fix():
     assert ids(d.became_inconclusive) == ["A"] and not d.resolved
 
 
+def test_fail_to_not_applicable_is_not_called_a_fix():
+    d = diff_reports(report(finding("A")), report(finding("A", "not_applicable", "info")))
+    assert ids(d.became_inconclusive) == ["A"] and not d.resolved
+
+
 def test_check_missing_in_new_scan_is_resolved_with_absent_marker():
     d = diff_reports(report(finding("A")), report())
     assert d.resolved[0]["now"] == "absent"
