@@ -36,7 +36,7 @@ git log --follow -- src/catscan/checks/exposure.py
 
 ## Other contributors
 
-None so far. When someone helps, add a row with name or GitHub user, module/file, what they did
+No code by other people so far. When someone helps, add a row with name or GitHub user, module/file, what they did
 and a link to the commit or pull request, and add the same details in a comment at the top of
 the file:
 
@@ -49,7 +49,7 @@ the file:
 
 | Contributor | Module / file | Contribution | Commit / PR |
 |---|---|---|---|
-| — | — | — | — |
+| Operation Phantom mentor | — (no code) | written code review of 0.2.0 that led to the 0.2.1 fixes | `3c1d0e7` |
 
 ## AI assistance
 
@@ -63,7 +63,9 @@ Claude (Anthropic) was used as an assistant for:
 The author ran the tests and the scans in the local lab, compared the tool's output with manual
 `curl` checks, committed the work and decided which suggestions to keep. One bug found along the
 way (request headers being overwritten by response headers after a redirect) was reproduced,
-fixed and covered by regression tests.
+fixed and covered by regression tests. For 0.2.1 Claude reproduced the points of the mentor's
+review, and drafted the fixes, the new tests and the documentation; the author ran the tests and the
+comparison scan (`evidence/scan7.json`) and published the release.
 
 ## Third-party code
 

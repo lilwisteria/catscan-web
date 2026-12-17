@@ -245,7 +245,7 @@ the computer's network connection switched off (`Test-Connection 8.8.8.8` failed
 no difference to scan5. The tool needs no outside network to work against the local target.
 
 **Development history.** `evidence/scan1.json` → `scan6.json` are the outputs after each new
-check; `diff-scan1-scan3.json`, `diff-scan3-scan4.json` and `diff-scan4-scan5.json` were produced by
+check, and `scan7.json` is the 0.2.1 run, identical to scan6 (`diff-scan6-scan7.json`); `diff-scan1-scan3.json`, `diff-scan3-scan4.json` and `diff-scan4-scan5.json` were produced by
 `catscan diff` and show exactly which findings each step added. `evidence/report.html` and
 `evidence/report-scan6.html` are HTML reports.
 
@@ -279,12 +279,14 @@ src/catscan/
 tests/                   pytest suite
 evidence/                scan outputs, manual verification, isolation and offline records
 docs/                    technical report
+CHANGELOG.md             what changed in each version
 ```
 
 ## 📝 Changes in 0.2.1
 
 The results above and the technical report (PDF, which still says 261 tests) were produced with
-0.2.0. Version 0.2.1 fixes points raised in a code review; no check was changed:
+0.2.0. Version 0.2.1 fixes points raised in a code review by the Operation Phantom mentor. No check was
+changed, and a new scan (`evidence/scan7.json`) gives the same 22 results. Full list: [CHANGELOG.md](CHANGELOG.md).
 
 * scans ignore system proxy settings, so an in-scope request cannot leave through a proxy;
 * `diff` counts only `fail` → `pass` on the same target as resolved, and a repeated check id is judged
