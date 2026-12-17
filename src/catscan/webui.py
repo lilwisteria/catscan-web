@@ -26,7 +26,6 @@ from collections.abc import Callable
 from html import escape
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from typing import Optional
 from urllib.parse import parse_qs, urlsplit
 
 from catscan import __version__
@@ -81,7 +80,7 @@ def _is_loopback(host: str) -> bool:
         return False
 
 
-ScanFn = Callable[[str, Optional[int]], ScanReport]
+ScanFn = Callable[[str, int | None], ScanReport]
 
 
 class UiServer(ThreadingHTTPServer):

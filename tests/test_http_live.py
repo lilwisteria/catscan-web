@@ -69,3 +69,30 @@ def test_unexpected_library_errors_become_results_not_crashes():
     with ScopedClient(ScopePolicy(), transport=LeakyTransport()) as client:
         res = client.get("http://127.0.0.1:3000/")
     assert res.error == "protocol_error" and res.status_code is None
+
+
+@pytest.mark.parametrize("variable", ["HTTP_PROXY", "ALL_PROXY"])
+def test_system_proxy_is_ignored(live_server, monkeypatch, variable):
+    """A proxy would carry the request to another host, outside the scope policy."""
+    seen = []
+
+    class Proxy(Handler):
+        def do_GET(self):
+            seen.append(self.path)
+            super().do_GET()
+
+    for name in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY"):
+        monkeypatch.delenv(name, raising=False)
+        monkeypatch.delenv(name.lower(), raising=False)
+    proxy = ThreadingHTTPServer(("127.0.0.1", 0), Proxy)
+    threading.Thread(target=proxy.serve_forever, daemon=True).start()
+    monkeypatch.setenv(variable, f"http://127.0.0.1:{proxy.server_address[1]}")
+    try:
+        policy = ScopePolicy(allowed_ports=frozenset({live_server}))
+        with ScopedClient(policy, RequestBudget(5)) as client:
+            res = client.get(f"http://127.0.0.1:{live_server}/big")
+    finally:
+        proxy.shutdown()
+        proxy.server_close()
+    assert seen == []
+    assert res.status_code == 200 and res.body_excerpt.startswith("<html>")

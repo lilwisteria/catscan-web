@@ -107,3 +107,63 @@ def test_cli_seal_verify_exit_codes(folder, capsys):
 
 def test_cli_verify_without_manifest_exit_code_3(folder):
     assert main(["verify", "--dir", str(folder)]) == 3
+
+
+def _link(link, target, is_dir=False):
+    try:
+        link.symlink_to(target, target_is_directory=is_dir)
+    except OSError:  # Windows needs developer mode or admin rights for symlinks
+        pytest.skip("symbolic links are not available on this computer")
+
+
+def _digest_guard(monkeypatch):
+    """Fail the test if any file is hashed (that is, read) at all."""
+    def boom(path):
+        raise AssertionError(f"read {path}")
+    monkeypatch.setattr("catscan.reporting.integrity.file_digest", boom)
+
+
+@pytest.mark.parametrize("is_dir", [False, True])
+def test_link_out_of_the_folder_is_rejected_and_never_read(folder, tmp_path, monkeypatch, is_dir):
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "secret.txt").write_text("secret", encoding="utf-8")
+    seal(folder)
+    _link(folder / "link", outside if is_dir else outside / "secret.txt", is_dir)
+    _digest_guard(monkeypatch)
+    with pytest.raises(IntegrityError, match="link rejected"):
+        verify(folder)
+    with pytest.raises(IntegrityError, match="link rejected"):
+        seal(folder)
+
+
+def test_link_inside_the_folder_is_rejected_too(folder):
+    _link(folder / "copy.txt", folder / "a.txt")
+    with pytest.raises(IntegrityError, match="link rejected"):
+        seal(folder)
+
+
+def test_linked_manifest_cannot_overwrite_an_outside_file(folder, tmp_path):
+    outside = tmp_path / "outside.txt"
+    outside.write_text("keep me", encoding="utf-8")
+    _link(folder / "SHA256SUMS.txt", outside)
+    with pytest.raises(IntegrityError, match="link rejected"):
+        seal(folder)
+    assert outside.read_text(encoding="utf-8") == "keep me"
+
+
+def test_path_that_resolves_outside_is_rejected_without_a_symlink(folder, tmp_path, monkeypatch):
+    """Windows junctions are not symlinks; simulated here so the rule is tested everywhere."""
+    real = type(folder).resolve
+    monkeypatch.setattr(type(folder), "resolve", lambda self, *a, **k:
+                        real(tmp_path / "elsewhere.txt") if self.name == "a.txt" else real(self, *a, **k))
+    with pytest.raises(IntegrityError, match="link rejected"):
+        seal(folder)
+
+
+def test_duplicate_manifest_entry_rejected(folder):
+    out, _ = seal(folder)
+    with out.open("a", encoding="utf-8") as f:
+        f.write("0" * 64 + "  a.txt\n")
+    with pytest.raises(IntegrityError, match="duplicate"):
+        verify(folder)

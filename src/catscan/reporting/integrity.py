@@ -5,10 +5,16 @@
 
 Design notes
 * Text files (.txt/.json/.html/.md/.csv) are hashed after converting CRLF to LF. Git on Windows
-  may check files out with CRLF, and the same evidence must verify on every machine.
+  may check files out with CRLF, and the same evidence must verify on every machine. For a text
+  file that contains CRLF the value therefore differs from the raw ``sha256sum`` of the file;
+  all other files are hashed byte for byte.
 * The manifest itself is never listed (it cannot contain its own hash).
 * The manifest is untrusted input when verifying: absolute paths and ``..`` are rejected so it
-  cannot make CatScan read files outside the evidence folder.
+  cannot make CatScan read files outside the evidence folder. A path listed twice is rejected
+  too, because only one of the two hashes could be checked.
+* Symbolic links (and anything else that leads outside the folder, such as a Windows junction)
+  are rejected by both ``seal`` and ``verify``: the manifest must describe files that are really
+  in the folder.
 * A manifest detects accidental or later changes. It does not prove *who* made the evidence;
   someone who edits a file can also regenerate the manifest. The Git history is the second
   witness, which is why both are kept.
@@ -52,7 +58,11 @@ def file_digest(path: Path) -> str:
 
 def _evidence_files(directory: Path) -> dict[str, Path]:
     found: dict[str, Path] = {}
+    root = directory.resolve()
     for p in sorted(directory.rglob("*")):
+        if p.is_symlink() or not p.resolve().is_relative_to(root):
+            raise IntegrityError(f"{p.relative_to(directory).as_posix()}: link rejected, "
+                                 "evidence must be regular files inside the folder")
         if p.is_file() and p.name not in IGNORED_NAMES:
             found[p.relative_to(directory).as_posix()] = p
     return found
@@ -85,6 +95,8 @@ def parse_sums(sums_path: str | Path) -> dict[str, str]:
         pure = PurePosixPath(rel)
         if pure.is_absolute() or ".." in pure.parts or "\\" in rel or re.match(r"^[A-Za-z]:", rel):
             raise IntegrityError(f"{sums_path} line {number}: unsafe path rejected")
+        if rel in entries:
+            raise IntegrityError(f"{sums_path} line {number}: duplicate entry rejected")
         entries[rel] = digest
     return entries
 

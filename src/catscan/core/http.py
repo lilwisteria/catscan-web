@@ -5,6 +5,9 @@ followed manually (max 3) and each hop is re-validated; a redirect that leaves
 the scope is *not* followed and is recorded in ``HttpResult.redirect_blocked_to``.
 Network problems never raise: they come back as ``HttpResult.error`` so checks
 can report them as INCONCLUSIVE.
+
+Proxy settings of the computer (``HTTP_PROXY``, the Windows proxy, ``.netrc``) are ignored on
+purpose: a proxy would carry an in-scope request to another host, outside ``ScopePolicy``.
 """
 
 from __future__ import annotations
@@ -60,6 +63,7 @@ class ScopedClient:
             timeout=timeout,
             follow_redirects=False,
             transport=transport,
+            trust_env=False,  # never route a scan through a system proxy (scope, R1)
             headers={"User-Agent": f"CatScan/{__version__} (educational; local-lab-only)"},
         )
 

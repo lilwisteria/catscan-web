@@ -3,7 +3,7 @@
 <p align="center"><img src="docs/banner.jpg" alt="CatScan: scope-limited web security configuration scanner" width="900"></p>
 
 
-![Python](https://img.shields.io/badge/python-3.9%2B-blue) ![License](https://img.shields.io/badge/license-MIT-green) ![Tests](https://img.shields.io/badge/tests-261%20passing-brightgreen) ![Scope](https://img.shields.io/badge/scope-loopback%20only-orange) ![Requests](https://img.shields.io/badge/methods-GET%20%7C%20HEAD%20%7C%20OPTIONS-lightgrey)
+![Python](https://img.shields.io/badge/python-3.10%2B-blue) ![License](https://img.shields.io/badge/license-MIT-green) ![Tests](https://img.shields.io/badge/tests-274%20passing-brightgreen) ![Scope](https://img.shields.io/badge/scope-loopback%20only-orange) ![Requests](https://img.shields.io/badge/methods-GET%20%7C%20HEAD%20%7C%20OPTIONS-lightgrey)
 
 [What it checks](#-what-it-checks) · [Design](#-design-decisions-what-makes-it-more-than-a-wrapper) · [Install](#-install-and-run) · [Results](#-results-on-juice-shop-2050-scan6-of-2026-12-15-catscan-020) · [Tests](#-tests)
 
@@ -38,7 +38,9 @@ Each observation becomes a **finding** with: check id, timestamp, status (`pass`
   `localhost` is rejected on purpose because it is resolved through DNS / the hosts file. Only
   allowed ports pass, URLs with embedded credentials (`http://127.0.0.1:3000@evil.com/`) are
   rejected, redirects are followed manually and **every hop is re-validated**; a redirect that
-  leaves the scope is not followed. A request budget (default 50) bounds every scan.
+  leaves the scope is not followed. System proxy settings (`HTTP_PROXY`, the Windows proxy) are
+  ignored, because a proxy would carry the request to another host. A request budget (default 50)
+  bounds every scan.
 * **Four statuses, not two (R5).** `not_applicable` means the control does not exist for this
   target (TLS and HSTS on a plain-HTTP lab, cookie flags when no cookie is set, an API check when no
   API surface answers): the tool returns only an information line and the control is never counted as
@@ -53,18 +55,20 @@ Each observation becomes a **finding** with: check id, timestamp, status (`pass`
   responses that look like that generic answer, and only reports a path when the body also
   matches a signature of the real thing (for example `ref: refs/` for `/.git/HEAD`). Status code
   alone is never enough.
-* **No sensitive data in evidence (R3).** Cookie values are masked (`eyJh****`); exposed files are
+* **No sensitive data in evidence (R3).** Cookie values are masked completely (`****`); exposed files are
   never quoted, only their path, status and signature label.
 * **Read-only by construction.** The HTTP client only accepts `GET`, `HEAD` and `OPTIONS`; any
   other method raises an error before a request is made (covered by a test). Methods such as
   `PUT` or `DELETE` are therefore only ever *read from* the server's `OPTIONS` answer, never sent.
 * **Scan comparison.** `catscan diff` compares two JSON reports offline and separates new
-  failures, resolved ones, changed severity and checks that merely became *not evaluable or not applicable* (so a
-  check that stopped working is not mistaken for a fix).
+  failures, resolved ones, changed severity and checks that merely became *not evaluable or not applicable*. Only
+  `fail` → explicit `pass` on the same target counts as resolved; a check that is missing from the new
+  report, or a report for another target, is listed as *not comparable*, never as a fix.
 * **Evidence integrity.** `catscan seal` writes a SHA-256 manifest of the `evidence/` folder and
   `catscan verify` reports modified, missing or unlisted files. Text files are hashed with
-  line endings normalised, so a Windows checkout (CRLF) still verifies; the manifest is treated as
-  untrusted input (absolute paths and `..` are rejected). A manifest detects later changes but
+  line endings normalised (CRLF → LF), so a Windows checkout still verifies; for such a file the value differs from a
+  raw `sha256sum`, all other files are hashed byte for byte. The manifest is treated as untrusted input:
+  absolute paths, `..`, duplicate entries and links that lead out of the folder are rejected. A manifest detects later changes but
   cannot prove who produced the evidence, so the Git history remains the second witness.
 * **Explicit remote allow-list and a passive profile.** `--allow-host HOST` authorises exactly one
   hostname: no wildcards, no IP addresses, `https` and port 443 only, every redirect hop
@@ -94,7 +98,7 @@ Each observation becomes a **finding** with: check id, timestamp, status (`pass`
 
 ## 🚀 Install and run
 
-Requires Python 3.9+ (developed and tested with Python 3.14.7).
+Requires Python 3.10+ (developed with Python 3.14.7; the test suite also passes on 3.10 to 3.13).
 
 ```powershell
 # Windows PowerShell
@@ -128,18 +132,12 @@ python -m catscan scan http://127.0.0.1:3000 --json evidence/scan.json --html ev
 
 Exit code `0` = scan completed, `2` = target refused as out of scope (or invalid `--allow-host`).
 
-**Remote hosts (optional).** The target for all results below is a local, isolated Juice Shop. The
-challenge guide also names `https://challenge.phantom-lab.org`; on 2026-12-15 that name did not
-resolve (`NXDOMAIN` from three different resolvers), and the attempt, kept in `evidence/remote-scan.json`,
-reported every check as `inconclusive` with no request reaching a server. CatScan still refuses any
-remote name unless you opt in explicitly, and then scans it with the passive profile only:
-
-```
-python -m catscan scan https://challenge.phantom-lab.org --allow-host challenge.phantom-lab.org --json evidence/remote-scan.json
-```
-
-Use this only for a host you have explicit permission to test; never for any
-other system.
+**Remote hosts.** The only target of this project is a local, isolated Juice Shop. CatScan refuses
+every remote name unless `--allow-host` names it explicitly, and then uses the passive profile only.
+Use that option only for a host you have explicit permission to test. `evidence/remote-scan.json`
+is kept for transparency: on 2026-12-15 the host name printed in the challenge guide
+(`challenge.phantom-lab.org`) was tried once, did not resolve (`NXDOMAIN`), and no request reached a
+server. That host is not an authorised target of the challenge, so do not scan it.
 
 **Web interface** (loopback only; prints a URL with a one-time token):
 
@@ -191,8 +189,6 @@ All results below were produced against a local, isolated copy of **OWASP Juice 
 docker run -d --name juice -p 127.0.0.1:3000:3000 bkimminich/juice-shop
 docker port juice          # must print 127.0.0.1:3000, never 0.0.0.0
 ```
-
-The raw environment record is in [`evidence/environment.txt`](evidence/environment.txt).
 
 ## 📊 Results on Juice Shop 20.5.0 (scan6 of 2026-12-15, CatScan 0.2.0)
 
@@ -259,7 +255,7 @@ check; `diff-scan1-scan3.json`, `diff-scan3-scan4.json` and `diff-scan4-scan5.js
 python -m pytest -q
 ```
 
-261 tests, almost all using synthetic HTTP responses (`httpx.MockTransport`). Two small suites use
+274 tests, almost all using synthetic HTTP responses (`httpx.MockTransport`). Two small suites use
 real local sockets: a keep-alive HTTP server and a throw-away TLS server with a one-off test
 certificate generated at run time (no key material is stored in the repository). They cover
 positive and negative cases for every check, timeouts and connection errors, server errors, repeated
@@ -268,6 +264,7 @@ sensitive values, soft-404 handling, and HTML-escaping of hostile evidence text.
 modules add tests for: refused look-alike and userinfo hosts, the passive profile never requesting
 data routes, request pacing, the web interface's token / Host / Origin checks, and the AI module
 sending nothing without `--send` and never putting the key into a request body or an error message.
+On Windows, four symbolic-link tests are skipped unless the account may create symbolic links.
 
 ## 🗂️ Project layout
 
@@ -280,12 +277,26 @@ src/catscan/
   analysis/  ai_assist.py     optional AI-assisted explanation (off by default)
   reporting/  json_report.py  html_report.py  diff.py  integrity.py  templates/report.html
 tests/                   pytest suite
-evidence/                scan outputs, manual verification, environment record
+evidence/                scan outputs, manual verification, isolation and offline records
 docs/                    technical report
 ```
 
+## 📝 Changes in 0.2.1
+
+The results above and the technical report (PDF, which still says 261 tests) were produced with
+0.2.0. Version 0.2.1 fixes points raised in a code review; no check was changed:
+
+* scans ignore system proxy settings, so an in-scope request cannot leave through a proxy;
+* `diff` counts only `fail` → `pass` on the same target as resolved, and a repeated check id is judged
+  by its worst finding;
+* `seal` / `verify` reject links and duplicate manifest entries;
+* cookie values are masked completely (the first four characters used to stay visible);
+* the minimum Python version is 3.10 (`seal` never worked on 3.9).
+
 ## ⚠️ Limitations
 
+* The exposure and API checks report one common `pass`, not one per path. When a single path is
+  fixed, `diff` therefore lists it as *not comparable* and it has to be confirmed by hand.
 * Looks at HTTP configuration only; it does not crawl, authenticate or test for injection flaws.
 * Header checks use the response of `GET /` only; other pages may be configured differently.
 * `MTH-002` only reports what the server *advertises*; whether a write method really works

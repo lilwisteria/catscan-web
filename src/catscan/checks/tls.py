@@ -26,8 +26,8 @@ import socket
 import ssl
 import time
 import warnings
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable
 from urllib.parse import urlsplit
 
 from catscan.core.engine import BaseCheck, ScanContext
@@ -124,7 +124,7 @@ def do_handshake(
         return Handshake(False, error="tls_error", detail=reason or "tls_error")
     except (ConnectionResetError, EOFError, BrokenPipeError):
         return Handshake(False, error="refused", detail="connection closed during handshake")
-    except (socket.timeout, TimeoutError):
+    except TimeoutError:
         return Handshake(False, error="connection", detail="timeout")
     except OSError as exc:
         return Handshake(False, error="connection", detail=type(exc).__name__)

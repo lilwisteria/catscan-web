@@ -40,7 +40,7 @@ def test_session_cookie_without_httponly_is_medium_and_value_is_masked():
     secret = "SuperSecretSessionValue123456"
     f = by_check(scan_cookies([f"sessionid={secret}; Path=/"]))["CKE-001"]
     assert f.status is Status.FAIL and f.severity is Severity.MEDIUM
-    assert secret not in f.evidence and "Supe****" in f.evidence
+    assert "Supe" not in f.evidence and "(value ****)" in f.evidence
 
 
 def test_ordinary_cookie_without_httponly_is_only_low():

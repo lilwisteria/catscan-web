@@ -37,17 +37,15 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-def mask(value: str, visible: int = 4) -> str:
-    """Mask a sensitive value so it can be quoted as evidence without leaking it.
+MASK = "****"
 
-    Short values are fully masked; longer ones keep only a short prefix and do
-    not reveal the original length.
+
+def mask(value: str) -> str:
+    """Replace a sensitive value completely so evidence can mention it without leaking it.
+
+    No character and no length of the original is kept; only "there was a value" survives.
     """
-    if not value:
-        return ""
-    if len(value) <= visible * 2:
-        return "*" * len(value)
-    return value[:visible] + "****"
+    return MASK if value else ""
 
 
 @dataclass(frozen=True)

@@ -23,8 +23,8 @@ submission. Contributions by other people are listed explicitly; nothing is cred
 | `src/catscan/webui.py` | local web interface (`catscan ui`) |
 | `src/catscan/reporting/` | JSON and HTML report generators, `diff` comparison of two scans |
 | `src/catscan/cli.py` | command line interface |
-| `tests/` | pytest suite with synthetic HTTP responses and local test servers (261 tests) |
-| `evidence/` | scan outputs, manual verification with `curl`, environment and isolation records |
+| `tests/` | pytest suite with synthetic HTTP responses and local test servers (274 tests) |
+| `evidence/` | scan outputs, manual verification with `curl`, isolation and offline records |
 | `docs/` | technical report (PDF) |
 | Lab setup | isolated OWASP Juice Shop 20.5.0 bound to `127.0.0.1:3000` |
 

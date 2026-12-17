@@ -33,7 +33,6 @@ def test_dedupe_key_ignores_timestamp():
 
 
 def test_mask_hides_sensitive_values():
-    assert mask("sessionid=abcdef123456") == "sess****"
-    assert mask("abc") == "***"
+    assert mask("sessionid=abcdef123456") == "****"
+    assert mask("abc") == "****"  # neither the value nor its length
     assert mask("") == ""
-    assert "123456" not in mask("sessionid=abcdef123456")

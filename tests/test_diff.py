@@ -43,9 +43,33 @@ def test_fail_to_not_applicable_is_not_called_a_fix():
     assert ids(d.became_inconclusive) == ["A"] and not d.resolved
 
 
-def test_check_missing_in_new_scan_is_resolved_with_absent_marker():
+def test_check_missing_in_new_scan_is_not_called_a_fix():
     d = diff_reports(report(finding("A")), report())
-    assert d.resolved[0]["now"] == "absent"
+    assert not d.resolved and d.not_comparable[0]["now"] == "absent"
+
+
+def test_crashed_check_is_not_called_a_fix():
+    d = diff_reports(report(finding("API-ERROR")), report(finding("API-ERR", "inconclusive", "info")))
+    assert not d.resolved and ids(d.not_comparable) == ["API-ERROR"]
+
+
+def test_pass_on_a_different_target_is_not_called_a_fix():
+    d = diff_reports(report(finding("A")),
+                     report(finding("A", "pass", "info"), target="http://127.0.0.1:3001"))
+    assert not d.resolved and ids(d.not_comparable) == ["A"]
+
+
+def test_trailing_slash_is_the_same_target():
+    d = diff_reports(report(finding("A")),
+                     report(finding("A", "pass", "info"), target="http://127.0.0.1:3000/"))
+    assert d.same_target and ids(d.resolved) == ["A"]
+
+
+@pytest.mark.parametrize("order", [("fail", "pass"), ("pass", "fail")])
+def test_repeated_check_id_is_judged_by_its_worst_finding(order):
+    """Two cookies share CKE-001: the good one must not hide the bad one."""
+    d = diff_reports(report(finding("CKE-001")), report(*(finding("CKE-001", s) for s in order)))
+    assert not d.resolved and ids(d.unchanged) == ["CKE-001"]
 
 
 def test_severity_change_is_reported_with_previous_value():
@@ -94,13 +118,16 @@ def test_bom_file_is_readable(tmp_path):
 
 def test_cli_diff_end_to_end(tmp_path, capsys):
     old, new, out = tmp_path / "o.json", tmp_path / "n.json", tmp_path / "d.json"
-    old.write_text(json.dumps(report(finding("A"), finding("B"))), encoding="utf-8")
-    new.write_text(json.dumps(report(finding("B", severity="medium"), finding("C"))), encoding="utf-8")
+    old.write_text(json.dumps(report(finding("A"), finding("B"), finding("D"))), encoding="utf-8")
+    new.write_text(json.dumps(report(finding("A", "pass", "info"), finding("B", severity="medium"),
+                                     finding("C"))), encoding="utf-8")
     assert main(["diff", str(old), str(new), "--json", str(out)]) == 0
     data = json.loads(out.read_text(encoding="utf-8"))
     assert [e["check_id"] for e in data["new"]] == ["C"]
     assert [e["check_id"] for e in data["resolved"]] == ["A"]
     assert [e["check_id"] for e in data["changed"]] == ["B"]
+    assert [e["check_id"] for e in data["not_comparable"]] == ["D"]
+    assert "Not comparable (not a fix): 1" in capsys.readouterr().out
 
 
 def test_cli_diff_bad_file_exit_code_3(tmp_path):

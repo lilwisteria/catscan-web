@@ -2,14 +2,19 @@
 
 Findings are matched by ``check_id``. A change is reported as:
 
-* ``new``       - FAIL now, and was not FAIL before (absent, PASS or INCONCLUSIVE)
-* ``resolved``  - FAIL before, and is no longer FAIL (PASS or absent)
-* ``changed``   - FAIL in both scans but severity or confidence moved
-* ``unchanged`` - FAIL in both scans, identical severity and confidence
+* ``new``                 - FAIL now, and was not FAIL before (absent, PASS or INCONCLUSIVE)
+* ``resolved``            - FAIL before and an explicit PASS now, on the same target
+* ``changed``             - FAIL in both scans but severity or confidence moved
+* ``unchanged``           - FAIL in both scans, identical severity and confidence
+* ``became_inconclusive`` - FAIL before, INCONCLUSIVE or NOT_APPLICABLE now
+* ``not_comparable``      - FAIL before, but the new report cannot prove a fix: the check is
+  absent from it, or it belongs to a different target
 
-Only FAIL findings are compared as "issues"; PASS/INCONCLUSIVE transitions
-are listed separately so a check that stopped being evaluable is not
-mistaken for a fix.
+Only an explicit PASS counts as a fix. A check that disappeared or stopped being evaluable
+is listed separately so it is not mistaken for one.
+
+A report may hold several findings with the same ``check_id`` (for example one per cookie).
+They are compared as one, using the worst of them, so one good cookie cannot hide a bad one.
 """
 
 from __future__ import annotations
@@ -20,6 +25,7 @@ from pathlib import Path
 from typing import Any
 
 SEVERITY_ORDER = {"info": 0, "low": 1, "medium": 2, "high": 3, "critical": 4}
+STATUS_ORDER = {"pass": 0, "not_applicable": 1, "inconclusive": 2, "fail": 3}
 
 
 class ReportFormatError(ValueError):
@@ -35,10 +41,11 @@ class ScanDiff:
     changed: list[dict[str, Any]] = field(default_factory=list)
     unchanged: list[dict[str, Any]] = field(default_factory=list)
     became_inconclusive: list[dict[str, Any]] = field(default_factory=list)
+    not_comparable: list[dict[str, Any]] = field(default_factory=list)
 
     @property
     def same_target(self) -> bool:
-        return self.old_target == self.new_target
+        return self.old_target.rstrip("/") == self.new_target.rstrip("/")
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -50,6 +57,7 @@ class ScanDiff:
             "changed": self.changed,
             "unchanged": self.unchanged,
             "became_inconclusive": self.became_inconclusive,
+            "not_comparable": self.not_comparable,
         }
 
 
@@ -68,8 +76,18 @@ def load_report(path: str | Path) -> dict[str, Any]:
     return data
 
 
+def _badness(f: dict[str, Any]) -> tuple[int, int]:
+    return (STATUS_ORDER.get(f["status"], 2), SEVERITY_ORDER.get(f.get("severity", "info"), 0))
+
+
 def _index(report: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    return {f["check_id"]: f for f in report["findings"]}
+    """Findings by check id; if an id is repeated, the worst finding represents it."""
+    index: dict[str, dict[str, Any]] = {}
+    for f in report["findings"]:
+        known = index.get(f["check_id"])
+        if known is None or _badness(f) > _badness(known):
+            index[f["check_id"]] = f
+    return index
 
 
 def _brief(f: dict[str, Any]) -> dict[str, Any]:
@@ -96,10 +114,12 @@ def diff_reports(old: dict[str, Any], new: dict[str, Any]) -> ScanDiff:
         elif o_fail and not n_fail:
             entry = _brief(o)
             entry["now"] = n["status"] if n else "absent"
-            if n is not None and n["status"] in ("inconclusive", "not_applicable"):
-                result.became_inconclusive.append(entry)
-            else:
+            if n is None or not result.same_target:
+                result.not_comparable.append(entry)
+            elif n["status"] == "pass":
                 result.resolved.append(entry)
+            else:
+                result.became_inconclusive.append(entry)
         elif o_fail and n_fail:
             same = o.get("severity") == n.get("severity") and o.get("confidence") == n.get("confidence")
             if same:
@@ -112,6 +132,7 @@ def diff_reports(old: dict[str, Any], new: dict[str, Any]) -> ScanDiff:
     def key(e: dict[str, Any]) -> tuple[int, str]:
         return (-SEVERITY_ORDER.get(e["severity"], 0), e["check_id"])
 
-    for bucket in (result.new, result.resolved, result.changed, result.unchanged):
+    for bucket in (result.new, result.resolved, result.changed, result.unchanged,
+                   result.became_inconclusive, result.not_comparable):
         bucket.sort(key=key)
     return result

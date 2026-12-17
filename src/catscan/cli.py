@@ -179,6 +179,7 @@ def print_diff(result, console: Console) -> None:
         ("Resolved", result.resolved, "green"),
         ("Changed (still failing)", result.changed, "yellow"),
         ("No longer evaluable (not a fix)", result.became_inconclusive, "yellow"),
+        ("Not comparable (not a fix)", result.not_comparable, "yellow"),
         ("Unchanged failures", result.unchanged, "white"),
     )
     for title, items, style in sections:
