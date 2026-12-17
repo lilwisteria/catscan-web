@@ -24,7 +24,8 @@ Follows a written code review by the Operation Phantom mentor. No check was chan
 ### Changed
 
 * Minimum Python version is 3.10 (was 3.9, where `seal` did not work).
-* Test suite: 274 tests (was 261). `evidence/pytest-output.txt` and the PDF report still show the 0.2.0 run.
+* Test suite: 274 tests (was 261). `evidence/pytest-output.txt` still shows the 0.2.0 run.
+* Technical report (PDF) rewritten for 0.2.1: three pages, larger text, module details moved to the README.
 
 ### Planned for 0.3
 

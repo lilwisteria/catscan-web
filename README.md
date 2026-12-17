@@ -284,8 +284,7 @@ CHANGELOG.md             what changed in each version
 
 ## 📝 Changes in 0.2.1
 
-The results above and the technical report (PDF, which still says 261 tests) were produced with
-0.2.0. Version 0.2.1 fixes points raised in a code review by the Operation Phantom mentor. No check was
+The results above were produced with 0.2.0; the technical report (PDF) describes 0.2.1. Version 0.2.1 fixes points raised in a code review by the Operation Phantom mentor. No check was
 changed, and a new scan (`evidence/scan7.json`) gives the same 22 results. Full list: [CHANGELOG.md](CHANGELOG.md).
 
 * scans ignore system proxy settings, so an in-scope request cannot leave through a proxy;
